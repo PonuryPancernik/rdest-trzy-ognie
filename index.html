@@ -383,7 +383,7 @@ const TALK=[
  ['Dziad Miłosz','Trzy ogniska paliły się tu za mojego dziadka. Nikt wtedy nie słyszał o Korzenniku.','Jedno światło to mało. Potrzeba wszystkich trzech.','Gdy ziemia zaświeci na zielono, uciekaj z tego miejsca.'],
  ['Dobrawa','Palisada trzyma potwory z daleka. Tu nic ci nie grozi.','Dziś pierwszy raz spałam do rana.','Polana Korzennika leży na północnym wschodzie.'],
  ['Staszek','Błędne ogniki noszą monety! Serio, widziałem!','Też kiedyś będę łowcą. Mam już kij.','Przyniesiesz mi kawałek kapelusza tego grzyba?'],
- ['Zbyszko','Topór jest powolny, ale błotniak pada od dwóch ciosów.','Flaszką celuj w środek gromady.','Korzennik skacze tam, gdzie stoisz. Nie stój.'],
+ ['Zbyszko','Topór jest powolny, ale błotniak pada od dwóch ciosów.','Łucznika dopadnij z bliska. Strzałę możesz odbić ciosem. Ja próbowałem rybą.','Korzennik skacze tam, gdzie stoisz. Nie stój.'],
  ['Radka','','','Iglaki strzelają prosto. Zrób krok w bok, zanim wystrzelą.'],
  ['Młynarz Wit','','','Popielec przysiada, zanim skoczy. Wtedy uskakuj.']];
 let folkList=[];
@@ -607,11 +607,27 @@ function hudStory(){const el=$('quest'),v=state!='title'&&!boss;el.hidden=!v;if(
 function journal(){const r=[CHAP[stage]+'. '+objective()+'.'];for(const k in SIDE){const q=SIDE[k],z=side[k];if(z.s==1)r.push(q.t+(q.need>1?` (${z.n} z ${q.need})`:'')+'.');if(z.s==2)r.push(q.t+': gotowe, wróć po nagrodę.')}return r}
 
 /* ---------- AKT DRUGI: WRZOSOWISKO ---------- */
-const south=p=>p.y>61*T,HPK={mud:3,wisp:2,popielec:4,iglak:3};
+const south=p=>p.y>61*T,HPK={mud:3,wisp:2,popielec:4,iglak:3,lucznik:2};
 const MOB2={popielec:folk({body:['............aa..','..a...a....aBBa.','.aBa.aBa..aBBBBa','aBBBaBBBaaBBeBBB','aBBBBBBBBBBBBBww','aBwBBBwBBBBBBwe.','.aBBBBBBBBBBBa..','..aBBaaaaBBa....'],legs:[['..aa.a...aa.a...','..a..a...a..a...'],['...aaa....aaa...','....a......a....']]},{a:'#2c262e',B:'#75686e',w:'#e0742f',e:'#ffd75e'}),
  iglak:folk({body:['...w..w..w....','....wwwww.....','..w.wAAAw.w...','...wAAAAAw....','....bbbbb.....','...bBBBBBb....','..bBeBBeBBb...','..bBBBBBBBb...','..bBBeeeBBb...','...bBBBBBb....'],legs:[['....bb.bb.....','...bb...bb....'],['....bb.bb.....','....bb.bb.....']]},{A:'#a04a8c',w:'#dc8cc4',b:'#3f4028',B:'#86864c',e:'#1b1220'})};
-function drawMob2(e,x,y){const wind=e.wind>0,s=MOB2[e.k][wind?tick>>1&1:e.t>>3&1][(e.d>0?0:1)+(e.fl||wind&&tick&4?2:0)];shadow(x,y,7);g.drawImage(s,x-(s.width>>1)+(wind?(tick&2)-1:0),y-s.height+1)}
-function special(e,D,alive){const see=D<120&&alive&&!inVillage(P.x,P.y);if(D<1)return;const ux=(P.x-e.x)/D,uy=(P.y-e.y)/D;e.cd=(e.cd||60)-1;
+// kościany łucznik: w lesie zielony kaptur, na Wrzosowisku rdzawy
+const ARCHER={body:['....aaaaa.....','...aAAAAAa....','..aAAAAAAAa...','..aAkkkkkAa...','..aAkekekAa...','..aakttktaa...','...aatttaa....','..aAAaaaAAa...','..aAtkktkAa...','..t.attttA.t..','..t.akttka.t..','....aAAAAa....','....aA.aAa....'],legs:[['....t...t.....','....t...t.....','...tt..tt.....'],['.....t.t......','....t...t.....','....t..tt.....']]};
+MOB2.lucznik=folk(ARCHER,{a:'#22382f',A:'#3f6650',k:'#17121f',e:'#ffb84a',t:'#d9d0b4'});
+const ARCHER2=folk(ARCHER,{a:'#47242a',A:'#7d4440',k:'#17121f',e:'#ffb84a',t:'#d9d0b4'});
+function sees(e){const D=dist(e,P),n=Math.ceil(D/8);for(let i=1;i<n;i++){const c=cell(e.x+(P.x-e.x)*i/n,e.y+(P.y-e.y)*i/n);if(c==TREE||c>=HUT)return false}return true}
+function stepArcher(e,D,alive){const see=D<150&&alive&&!inVillage(P.x,P.y);if(!see){e.wind=0;if(e.cd<1)e.cd=1;return}
+ const ux=(P.x-e.x)/D,uy=(P.y-e.y)/D,slow=fx.swietliki?.55:1;e.d=ux>0?1:-1;
+ if(e.wind>0){e.vx=e.vy=0;if(e.wind>9)e.aim=Math.atan2(uy,ux);if(--e.wind==0){e.cd=80/slow|0;shots.push({k:'ar',x:e.x+Math.cos(e.aim)*8,y:e.y+Math.sin(e.aim)*8,vx:Math.cos(e.aim)*2.7*slow,vy:Math.sin(e.aim)*2.7*slow,l:80});sfx('bolt',e.x)}return}
+ e.aim=Math.atan2(uy,ux);const los=sees(e),side=(e.hx|0)%2?1:-1,f=D<58?-.75:D>115||!los?.6:0,q=D<58?.2:.3*side*(Math.sin(e.t/70)>0?1:-1);
+ e.vx=(ux*f-uy*q)*slow;e.vy=(uy*f+ux*q)*slow;
+ if(e.cd<=0){if(los){e.wind=36;sfx('wood',e.x,.5)}else e.cd=1}}
+function drawBow(e,x,y){const a=e.aim??(e.d>0?0:Math.PI),c=Math.cos(a),n=Math.sin(a),pull=e.wind>0?Math.min(4,(36-e.wind)/5):0,p=(i,j)=>[Math.round(x+c*i-n*j),Math.round(y-8+n*i+c*j)],seg=(A,B,col,w=1)=>{const m=Math.max(1,Math.abs(A[0]-B[0]),Math.abs(A[1]-B[1]));for(let i=0;i<=m;i++)px(g,Math.round(A[0]+(B[0]-A[0])*i/m)-(w>>1),Math.round(A[1]+(B[1]-A[1])*i/m)-(w>>1),w,w,col)};
+ const B=[[5,-5],[7,-4],[8,0],[7,4],[5,5]].map(q=>p(...q));for(const[w,col]of[[3,'#120c1c'],[1,'#b9834a']])for(let i=0;i<4;i++)seg(B[i],B[i+1],col,w);
+ const h=p(5-pull,0);seg(B[0],h,'#e8e0c8');seg(B[4],h,'#e8e0c8');if(e.wind>0){seg(h,p(11-pull,0),'#c9a06a');const t=p(12-pull,0);px(g,t[0],t[1],1,1,e.wind<10&&tick&2?'#ff7a4a':'#fff')}}
+function drawArrow(s,x,y){const v=Math.hypot(s.vx,s.vy),c=s.vx/v,n=s.vy/v;shadow(x,y,3);for(const o of[1,0])for(let i=-4;i<=4;i++)px(g,Math.round(x+c*i)-o,Math.round(y-8+n*i)-o,1+o*2,1+o*2,o?'#120c1c':i>2?'#fff':i<-2?'#d8584a':'#c9a06a')}
+function drawMob2(e,x,y){if(e.k=='lucznik'){const s=(south(e)?ARCHER2:MOB2.lucznik)[Math.hypot(e.vx,e.vy)>.12?e.t>>3&1:0][(e.d>0?0:1)+(e.fl?2:0)],up=Math.sin(e.aim||0)<-.3;shadow(x,y,6);if(up)drawBow(e,x,y);g.drawImage(s,x-(s.width>>1),y-s.height+1);if(!up)drawBow(e,x,y);return}
+ const wind=e.wind>0,s=MOB2[e.k][wind?tick>>1&1:e.t>>3&1][(e.d>0?0:1)+(e.fl||wind&&tick&4?2:0)];shadow(x,y,7);g.drawImage(s,x-(s.width>>1)+(wind?(tick&2)-1:0),y-s.height+1)}
+function special(e,D,alive){const see=D<120&&alive&&!inVillage(P.x,P.y);if(D<1)return;const ux=(P.x-e.x)/D,uy=(P.y-e.y)/D;e.cd=(e.cd||60)-1;if(e.k=='lucznik')return stepArcher(e,D,alive);
  if(e.k=='iglak'){e.vx=e.vy=0;if(see)e.d=ux>0?1:-1;if(see&&e.cd<=0){e.cd=fx.swietliki?170:105;spore(e.x,e.y-5,Math.atan2(uy,ux),1.35);sfx('spore',e.x,.6)}else if(e.cd<1)e.cd=1;return}
  // popielec: przysiada, potem szarżuje po prostej
  if(e.run>0){e.run--;e.vx=e.rx;e.vy=e.ry;if(tick%3==0)burst(e.x,e.y-3,1,['#e0742f','#75686e'],.5,0);if(!e.run)e.cd=70}
@@ -639,7 +655,7 @@ const CREATURE=(()=>{const o=mk(60,64),c=o.getContext('2d'); // pęknięty dzwon
 let rings=[],forge=null,river=false,boss2Dead=false,loading=false;
 const FORGEP={x:71*T,y:86*T+12},forgeMobs=()=>en.filter(e=>e.fire==30).length;
 function syncGates(){shut(GATE2,stage<12);shut(GATE3,stage<16||!!boss&&boss.k2)}
-function wave(){forge.n++;const list=[['popielec','popielec','iglak'],['popielec','iglak','popielec','iglak'],['popielec','popielec','popielec','popielec','iglak']][forge.n-1];
+function wave(){forge.n++;const list=[['popielec','popielec','iglak'],['popielec','iglak','popielec','lucznik'],['popielec','popielec','popielec','lucznik','lucznik','iglak']][forge.n-1];
  list.forEach((k,i)=>{const a=i/list.length*6.28+forge.n;let x=66*T+Math.cos(a)*92,y=88*T+Math.sin(a)*46,q=0;while(blocked(x,y,6,4)&&q++<200){x=66*T+(Math.random()-.5)*190;y=88*T+(Math.random()-.5)*90}burst(x,y,14,['#e0742f','#75686e'],1.6);en.push({k,x,y,hx:x,hy:y,vx:0,vy:0,d:1,hp:HPK[k],fl:0,kb:0,t:0,fire:30})});sfx('root');say(`Fala ${forge.n} z 3. Pilnuj pieca!`)}
 function stepAct2(){
  for(const r of rings){r.r+=1.7;if(Math.abs(Math.hypot(P.x-r.x,(P.y-r.y)*1.25)-r.r)<5)hurt(r)}rings=rings.filter(r=>r.r<150);
@@ -755,6 +771,9 @@ function spawn(){coins=0;owned=new Set(['wlocznia']);weapon='wlocznia';resetFolk
  // błąkają się po drogach, z dala od wsi
  roads.forEach(([x,y],i)=>{if(i%13==6&&Math.hypot(x-14,y-48)>20&&y>21&&!FIRES.some(f=>Math.hypot(f.x/T-x,f.y/T-y)<7)){if(y<57)add(i%2?'mud':'wisp',x,y);else if(y>63&&y<92&&Math.hypot(x-64,y-69)>10&&Math.hypot(x-66,y-87)>8)add(i%2?'popielec':'iglak',x,y)}});
  SHARDS.forEach((s,i)=>{const[x,y]=PL[s.k];add('popielec',x-4,y+2,20+i);add('iglak',x+3,y+3,20+i);add('popielec',x+2,y-2,20+i);if(i)add('iglak',x-3,y-2,20+i)});
+ // łucznicy: przy dwóch ogniskach, na drogach i przy odłamkach
+ FIRES.forEach((f,i)=>{if(i){const[x,y]=PL[f.name];add('lucznik',x+5,y-2,i)}});SHARDS.forEach((s,i)=>{if(i)add('lucznik',PL[s.k][0]+5,PL[s.k][1]-1,20+i)});
+ roads.forEach(([x,y],i)=>{if(i%31==11&&Math.hypot(x-14,y-48)>24&&y>21&&y<92&&(y<57||y>63)&&!FIRES.some(f=>Math.hypot(f.x/T-x,f.y/T-y)<8)&&Math.hypot(x-64,y-69)>10&&Math.hypot(x-66,y-87)>9&&!en.some(e=>e.k=='lucznik'&&Math.hypot(e.x/T-x,e.y/T-y)<9))add('lucznik',x,y)});
  [['hp',22,48],['fl',36,37],['hp',60,27],['fl',39,40],['hp',12,24],['fl',67,50],['hp',40,16]].forEach(([k,x,y])=>{let g=0;while(solid(at(x,y))&&g++<20)x++;items.push({k,x:x*T+8,y:y*T+8})})}
 function revive(){clearFx();forge=null;rings=[];en=en.filter(e=>e.fire<30);P={x:home.x,y:home.y,vx:0,vy:0,d:2,a:Math.PI/2,hp:maxHp(),fl:3,inv:60,atk:0,combo:0,dash:0,cd:0,run:0};shots=[];spikes=[];parts=[];boss=null;endT=shake=stop=0;$('boss').hidden=true;
  en.forEach(e=>{e.x=e.hx;e.y=e.hy;e.kb=0});if(FIRES.every(f=>f.lit))setGate(false);syncGates();for(const k in hit)hit[k]=0;camX=clampX(P.x-W/2);camY=clampY(P.y-H/2)}
@@ -796,7 +815,7 @@ function step(){
  move(P,4,3);P.run+=Math.hypot(P.vx,P.vy)*.1;ambience();stepFolk();stepGear();stepStory();stepAct2();
  if(P.atk){P.atk--;const w=wp();if(P.atk<w.t*.8&&P.atk>w.t*.3){
   for(const e of targets()){const big=e.k=='boss'?16:0,a=Math.atan2(e.y-P.y,e.x-P.x),D=dist(e,P);if(!P.hits.has(e)&&D<w.r+big&&(D<12+big||adiff(a,P.a)<(P.combo?.75:w.arc))){P.hits.add(e);strike(e,w.d+(fx.tarnina?1:0),a)}}
-  for(const s of shots)if(s.k=='sp'&&dist(s,P)<w.r&&adiff(Math.atan2(s.y-P.y,s.x-P.x),P.a)<1){s.dead=1;burst(s.x,s.y,6,['#7dffc0'])}}}
+  for(const s of shots)if(s.k!='fl'&&dist(s,P)<w.r&&adiff(Math.atan2(s.y-P.y,s.x-P.x),P.a)<1){s.dead=1;if(s.k=='ar'){burst(s.x,s.y-7,9,['#fff3d8','#f0bd4e','#c9a06a'],1.6);sfx('wood',s.x,1.4)}else burst(s.x,s.y,6,['#7dffc0'])}}}
  // --- ogniska
  for(const f of FIRES)if(!f.lit&&alive&&dist(f,P)<30){
   if(en.some(e=>e.fire==f.i)){if(!toastT)say('Najpierw pokonaj straż ogniska')}
@@ -828,7 +847,7 @@ function step(){
  spikes.forEach(s=>{s.t++;if(s.t==45){shake=5;sfx('burst',s.x,.7);burst(s.x,s.y,6,['#6d4a3b','#80604a'])}if(s.t>45&&s.t<66&&Math.abs(s.x-P.x)<9&&Math.abs(s.y-P.y)<8)hurt(s)});spikes=spikes.filter(s=>s.t<78);
  for(const s of shots){s.x+=s.vx;s.y+=s.vy;s.l--;
   if(s.k=='fl'){if(tick%2)burst(s.x,s.y-Math.sin(s.l/28*3.14)*22-6,1,['#f0bd4e','#e0742f'],.4,0);if(s.l<=0)boom(s)}
-  else{const c=cell(s.x,s.y);if(s.l<0||c==TREE||c>=HUT)s.dead=1;else if(dist(s,P)<9){if(!P.dash)s.dead=1;hurt(s)}}}
+  else{const c=cell(s.x,s.y);if(s.l<0||c==TREE||c>=HUT){s.dead=1;if(s.k=='ar')burst(s.x,s.y-6,4,['#c9a06a','#d9d0b4'],.8)}else if(dist(s,P)<9){if(!P.dash)s.dead=1;hurt(s)}}}
  shots=shots.filter(s=>!s.dead);
  for(const i of items)if(i.k=='c'){const D=dist(i,P);if(D<(fx.swietliki?120:60)&&alive){i.x+=(P.x-i.x)/D*2.2;i.y+=(P.y-i.y)/D*2.2}}
  items=items.filter(i=>{if(dist(i,P)>13||(i.k=='hp'&&P.hp>=maxHp())||(i.k=='fl'&&P.fl>=5))return true;if(i.k=='comb'){side.jagna.s=2;say('Srebrny grzebień! Jagna się ucieszy')}else if(i.k=='c')coins++;else if(i.k=='hp')P.hp++;else P.fl++;sfx('pick');burst(i.x,i.y-4,10,['#ffeec4','#f0bd4e'],1,0);return false});
@@ -899,7 +918,7 @@ function draw(){
  if(boss&&!boss.k2&&boss.hp>0){const b=boss,x=Math.round(b.x-cx),y=Math.round(b.y-cy);shadow(x,y,Math.max(8,22-b.z/8));add(b.y,()=>{const q=b.z<=0?tick>>4&1:0;g.drawImage(BOSS[(b.d>0?0:1)+(b.fl?2:0)],x-29,y-50-Math.round(b.z)+q,58,54-q)});L.push([x,y-24-b.z,56])}
  if(!title&&P.hp>0){const x=P.x-cx,y=P.y-cy;L.push([x,y-8,68+(fx.swietliki?42:0)+Math.sin(tick/9)*2]);add(P.y,()=>{shadow(x|0,y|0,7);if(!P.inv||tick&2||P.inv>62)hero(g,x,y,P)})}
  Q.sort((a,b)=>a[0]-b[0]).forEach(q=>q[1]());
- shots.forEach(s=>{const x=Math.round(s.x-cx),y=Math.round(s.y-cy);if(s.k=='fl'){shadow(x,y,3);flask(g,x-4,y-10-Math.sin(s.l/28*3.14)*22)}else{shadow(x,y+4,3);disc(g,x,y-3,4,'#120c1c');disc(g,x,y-3,3,'#38b880');px(g,x-1,y-5,2,2,'#d8fff2')}L.push([x,y-4,22,s.k=='fl'?'ciepłe':'zielone'])});
+ shots.forEach(s=>{const x=Math.round(s.x-cx),y=Math.round(s.y-cy);if(s.k=='fl'){shadow(x,y,3);flask(g,x-4,y-10-Math.sin(s.l/28*3.14)*22)}else if(s.k=='ar'){drawArrow(s,x,y);L.push([x,y-8,14,'brak']);return}else{shadow(x,y+4,3);disc(g,x,y-3,4,'#120c1c');disc(g,x,y-3,3,'#38b880');px(g,x-1,y-5,2,2,'#d8fff2')}L.push([x,y-4,22,s.k=='fl'?'ciepłe':'zielone'])});
  
  parts.forEach(p=>px(g,p.x-cx,p.y-cy,p.s,p.s,p.c));
  talk(cx,cy);g.globalCompositeOperation='saturation';px(g,0,0,W,H,'rgba(110,110,120,.3)');g.globalCompositeOperation='source-over';if(!title)for(const e of en)if(Math.abs(e.x-cx-W/2)<190&&Math.abs(e.y-cy-H/2)<120)L.push([e.x-cx,e.y-cy-7,19,'brak']);lights(L,title?.4:.4);weather(cx,cy);storyMarks(cx,cy);g.setTransform(1,0,0,1,0,0);
