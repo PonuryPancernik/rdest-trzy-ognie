@@ -440,12 +440,12 @@ const DOG=(()=>{const b=['..........bb.b..','..........bbbbb.','b.........bBebbk
  const r=[['.bb.bb..bb.bb...','.b...b..b...b...'],['..bbb....bbb....','...b......b.....']].map(l=>sprite([...b,...l]));Object.assign(PAL,old);return r})();
 const HELPERS={
  latka:{n:'Suczka Łatka',o:'Szybka. Dopada wroga i gryzie.',c:15,d:1,cd:48,v:2.1,r:15,im:DOG},
- iskra:{n:'Iskierka',o:'Oswojony ognik. Świeci i leczy serce co 15 sekund.',c:24},
+ iskra:{n:'Iskierka',o:'Oswojony ognik. Świeci i leczy serce, gdy oberwiesz. Potem odpoczywa 10 sekund.',c:24},
  wiera:{n:'Wiera kuszniczka',o:'Strzela z daleka do najbliższego wroga.',c:30,d:1,cd:75,v:1.4,r:125,im:folk(WOMAN,{a:'#35513c',A:'#54784e',b:'#4a3a2c',B:'#735a3c',w:'#a07c4c'})},
  tur:{n:'Osiłek Tur',o:'Powolny, za to maczugą bije podwójnie.',c:36,d:2,cd:80,v:1.3,r:19,im:folk(MAN,{a:'#8a3f34',A:'#b85a44',h:'#1f1a22',b:'#6a5a4a',B:'#94806a',w:'#3b2a2c'})}};
-let pots,armor,armors,helper,helpers,fx={},ward=0,pal=null,trail=[],bolts=[],graves=[];
+let spark=0,pots,armor,armors,helper,helpers,fx={},ward=0,pal=null,trail=[],bolts=[],graves=[];
 const maxHp=()=>5+ARMORS[armor].hp,speed=()=>ARMORS[armor].v*(fx.goniec?1.35:1);
-function resetGear(){pots=Object.fromEntries(PK.map(k=>[k,0]));pots.napar=1;armor='plaszcz0';armors=new Set([armor]);helper=null;helpers=new Set();graves=[];clearFx()}
+function resetGear(){spark=0;pots=Object.fromEntries(PK.map(k=>[k,0]));pots.napar=1;armor='plaszcz0';armors=new Set([armor]);helper=null;helpers=new Set();graves=[];clearFx()}
 function clearFx(){fx={};ward=0;pal=null;trail=[];bolts=[]}
 function drink(k){if(!pots[k]||P.hp<=0)return;if(k=='napar'&&P.hp>=maxHp()){say('Masz już komplet serc');return}
  pots[k]--;if(k=='napar')P.hp=Math.min(maxHp(),P.hp+2);else fx[k]=POTIONS[k].t;if(k=='zywica')ward=3;sfx('drink');burst(P.x,P.y-12,16,[POTIONS[k].col,POTIONS[k].hi],1.2,-.03)}
@@ -459,7 +459,7 @@ function stepGear(){
  if(!helper){pal=null;return}
  const h=HELPERS[helper];if(!pal||pal.k!=helper||dist(pal,P)>170)pal={k:helper,x:trail[0].x,y:trail[0].y,vx:0,vy:0,d:1,cd:30,run:0,heal:900,hitT:0};
  const a=pal;if(a.hitT)a.hitT--;if(a.cd)a.cd--;
- if(helper=='iskra'){a.x+=(P.x+Math.cos(tick/45)*20-a.x)*.08;a.y+=(P.y+Math.sin(tick/45)*13-a.y)*.08;if(P.hp<maxHp()&&--a.heal<=0){a.heal=900;P.hp++;sfx('wisp');burst(P.x,P.y-14,12,['#ffe9a0','#ff9ac0'],1,-.04)}return}
+ if(helper=='iskra'){a.x+=(P.x+Math.cos(tick/45)*20-a.x)*.08;a.y+=(P.y+Math.sin(tick/45)*13-a.y)*.08;if(spark>0)spark--;else if(P.hp>0&&P.hp<maxHp()){spark=600;P.hp++;a.glow=40;sfx('wisp');sfx('pick');burst(P.x,P.y-14,22,['#ffe9a0','#ff9ac0','#fff'],1.3,-.04);for(let i=0;i<=8;i++)parts.push({x:a.x+(P.x-a.x)*i/8,y:a.y-14+(P.y-a.y)*i/8,vx:0,vy:-.2,l:14+i*3,c:'#ff9ac0',g:0,s:2});say('Iskierka leczy ci serce')}if(a.glow)a.glow--;return}
  const e=P.hp>0?targets().filter(e=>dist(e,P)<(h.r>50?150:95)).sort((p,q)=>dist(p,a)-dist(q,a))[0]:null,R=e?h.r+(e.k=='boss'?14:0):0;
  let g=trail[0],near=10;if(e){if(h.r>50){if(dist(e,a)<h.r)g=null}else{g=e;near=R-3}}
  a.vx=a.vy=0;if(g){const l=dist(g,a);if(l>near){const v=Math.min(h.v,l*.2);a.vx=(g.x-a.x)/l*v;a.vy=(g.y-a.y)/l*v;a.run+=v*.11;if(Math.abs(a.vx)>.1)a.d=a.vx>0?1:-1;
@@ -468,7 +468,7 @@ function stepGear(){
 function drawGear(add,L,cx,cy){
  bolts.forEach(b=>add(b.y,()=>{const x=b.x-cx,y=b.y-cy-9;for(let i=0;i<7;i++)px(g,x-b.vx/4*i,y-b.vy/4*i,1,1,i<2?'#dfe9ec':'#a87a48')}));
  if(!pal||state=='title')return;const a=pal,h=HELPERS[a.k],x=Math.round(a.x-cx),y=Math.round(a.y-cy);
- if(a.k=='iskra'){L.push([x,y-14,46]);add(a.y,()=>{const Y=y-16+Math.round(Math.sin(tick/11)*2);shadow(x,y,3);for(let i=0;i<3;i++)disc(g,x+Math.sin(tick/6+i),Y-2-i*3,3-i,'#e87aa0');disc(g,x,Y,4,'#ffb35c');disc(g,x,Y,2,'#fff3d8');px(g,x-1,Y-1,1,2,'#7a2f3f');px(g,x+1,Y-1,1,2,'#7a2f3f')});return}
+ if(a.k=='iskra'){L.push([x,y-14,58+(a.glow||0)]);add(a.y,()=>{const Y=y-16+Math.round(Math.sin(tick/11)*2);shadow(x,y,3);for(let i=0;i<3;i++)disc(g,x+Math.sin(tick/6+i),Y-2-i*3,3-i,'#e87aa0');disc(g,x,Y,4,'#ffb35c');disc(g,x,Y,2,'#fff3d8');px(g,x-1,Y-1,1,2,'#7a2f3f');px(g,x+1,Y-1,1,2,'#7a2f3f');if(!spark)for(let i=0;i<3;i++){const q=tick/14+i*2.09;px(g,x+Math.cos(q)*8,Y+Math.sin(q)*5,1,1,'#ffe9a0')}});return}
  add(a.y,()=>{const mv=a.vx||a.vy,s=h.im[mv?a.run*2&1:0][a.d>0?0:1],hop=a.hitT>7&&h.r<50?a.d*4:0;shadow(x,y,a.k=='latka'?8:7);g.drawImage(s,x-(s.width>>1)+hop,y-s.height+1);
   if(a.k=='wiera'){const X=x+a.d*7,Y=y-8;px(g,X-4,Y-1,9,3,'#120c1c');px(g,X-3,Y,7,1,'#a87a48');px(g,X+a.d*3,Y-3,1,7,'#cfe8df')}
   if(a.k=='tur')spear2(x+a.d*7+hop,y-8,a.hitT>7?.5:-1.2,a.d)})}
@@ -505,7 +505,7 @@ const nowOn=(t,k)=>t=='w'?weapon==k:t=='a'?armor==k:helper==k;
 function equip(t,k){if(t=='w')weapon=k;if(t=='a'){armor=k;P.hp=Math.min(P.hp,maxHp())}if(t=='h')helper=helper==k?null:k}
 function openPanel(p){if(state!='play'||P.hp<=0||endT||!p)return;panel=p;state='shop';if(p.id)p.say=turn(p.id,HELLO[p.id]);for(const k in keys)keys[k]=0;mouse.atk=mouse.fire=false;mouse.tap=null;$('stage').classList.remove('play');$('shopbtn').hidden=$('talk').hidden=true;$('shop').hidden=false;$('shop').scrollTop=0;renderPanel();$('shopclose').focus()}
 const openShop=()=>openPanel(nearShop()),openBag=()=>openPanel('bag');
-function closeShop(){if(state!='shop')return;$('shop').hidden=true;panel=null;if(stage)save();state='play';$('stage').classList.add('play');document.activeElement.blur()}
+function closeShop(){if(state!='shop')return;$('shop').hidden=true;panel=null;save();state='play';$('stage').classList.add('play');document.activeElement.blur()}
 function act(t,k){const shop=panel!='bag';
  if(t=='fl'){if(coins<4||P.fl>=5)return;coins-=4;P.fl++;sfx('pick')}
  else if(t=='p'){if(!shop){drink(k)}else{if(coins<POTIONS[k].c||pots[k]>=9)return;coins-=POTIONS[k].c;pots[k]++;sfx('pick')}}
@@ -721,7 +721,7 @@ function verdict2(b){const over=r=>()=>{river=r;b.hp=0;boss2Dead=true;rings=[];e
 // --- zapis gry w przeglądarce
 const SAVE='rdest-zapis';
 function save(){try{localStorage.setItem(SAVE,JSON.stringify({v:1,stage,coins,weapon,owned:[...owned],armor,armors:[...armors],helper,helpers:[...helpers],pots,side,mercy,home,fires:FIRES.map(f=>f.lit),shards:SHARDS.map(s=>s.got)}))}catch{}}
-function readSave(){try{const d=JSON.parse(localStorage.getItem(SAVE));return d&&d.v==1&&d.stage>0&&WEAPONS[d.weapon]&&ARMORS[d.armor]?d:null}catch{return null}}
+function readSave(){try{const d=JSON.parse(localStorage.getItem(SAVE));return d&&d.v==1&&d.stage>=0&&WEAPONS[d.weapon]&&ARMORS[d.armor]?d:null}catch{return null}}
 function applySave(){const d=readSave();if(!d)return false;({stage,coins,weapon,armor,helper,mercy,home}=d);owned=new Set(d.owned);armors=new Set(d.armors);helpers=new Set(d.helpers);Object.assign(pots,d.pots);for(const k in side)if(d.side[k])side[k]=d.side[k];
  FIRES.forEach((f,i)=>f.lit=d.fires[i]);SHARDS.forEach((s,i)=>s.got=d.shards[i]);bossDead=stage>9;en=en.filter(e=>!(FIRES[e.fire]?.lit)&&!(SHARDS[e.fire-20]?.got));
  if(stage==5)hideStaszek();if(side.jagna.s==1)dropComb();return true}
