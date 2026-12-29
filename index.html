@@ -16,6 +16,7 @@ h1{font-size:9cqw;line-height:1;margin:0;color:#f2a24a;letter-spacing:.06em;text
 #ui p{margin:.7em 0;text-shadow:1px 1px 0 #0b0a14}
 #sub{font-weight:bold;color:#8fd0bf}
 #keys{color:#cfc3a8}
+#cont{align-self:flex-start;margin-bottom:.7em;font:bold 1.1em "Courier New",monospace;color:#12202a;background:#8fd0bf;border:0;padding:.45em 1em;cursor:pointer}#cont[hidden]{display:none}#cont:hover{background:#b4e6d8}#cont:focus-visible{outline:3px solid #f2a24a;outline-offset:3px}
 #go{align-self:flex-start;font:bold 1.2em "Courier New",monospace;color:#1b1020;background:#f2a24a;border:0;box-shadow:0 .4cqw 0 #8a3f22;padding:.5em 1.1em;cursor:pointer}
 #go:hover{background:#ffc06a}
 #go:focus-visible{outline:3px solid #8fd0bf;outline-offset:3px}
@@ -69,6 +70,7 @@ h1{font-size:9cqw;line-height:1;margin:0;color:#f2a24a;letter-spacing:.06em;text
 <p id="sub">Trzy Ognie</p>
 <p id="txt">Korzenie podchodzą pod wieś, a nikt w Olszynach nie chce powiedzieć, czego szukają.</p>
 <p id="keys">Strzałki / WASD ruch<br>Lewy klik cios &nbsp; Prawy klik flaszka<br>Shift unik &nbsp; E sklep<br>I ekwipunek &nbsp; 1–6 mikstury</p>
+<button id="cont" hidden></button>
 <button id="go">Ruszaj</button>
 </div>
 </div>
@@ -159,7 +161,7 @@ w1:['..c..pPP.PPp......','.....pPP.PPp......','.....pP...Pp......','.....pP...Kk
 const FRONT={},BACK={};for(const k in FL){FRONT[k]=sprite([...FTOP,...FL[k]]);BACK[k]=sprite([...BTOP,...FL[k]])}
 
 /* ---------- MAPA (widok z góry) ---------- */
-const MW=80,MH=60,GRASS=0,PATH=1,WATER=2,TREE=3,BRIDGE=4,HUT=5,GATE=6,STONE=7,WALL=8;
+const MW=80,MH=114,GRASS=0,PATH=1,WATER=2,TREE=3,BRIDGE=4,HUT=5,GATE=6,STONE=7,WALL=8;
 const M=new Uint8Array(MW*MH).fill(TREE);
 const at=(x,y)=>x<0||y<0||x>=MW||y>=MH?TREE:M[y*MW+x],put=(x,y,v)=>{if(x>1&&y>1&&x<MW-2&&y<MH-2)M[y*MW+x]=v};
 const cell=(x,y)=>at(Math.floor(x/T),Math.floor(y/T));
@@ -184,6 +186,18 @@ for(const k in SPOT)for(let i=0;i<(k=='najem'?2:4);i++)put(SPOT[k][0]+i,SPOT[k][
 // polana wokół każdego ogniska jest zawsze sucha
 const FIRES=['zachod','wschod','polnoc'].map((k,i)=>{const[x,y]=PL[k];for(let j=-2;j<=2;j++)for(let q=-3;q<=3;q++)if(at(x+q,y+j)!=PATH)put(x+q,y+j,GRASS);put(x,y-1,STONE);return{x:x*T+8,y:y*T-1,lit:false,i,name:k}});
 const huts=[[5,43],[13,41],[20,42],[5,52]].map(([x,y])=>{for(let j=0;j<2;j++)for(let i=0;i<4;i++)put(x+i,y+j,HUT);return{x:x*T,y:(y+2)*T}});
+// --- drugi akt: Wrzosowisko, na południe od lasu
+Object.assign(PL,{oboz:[64,69,9,6],wrzos:[42,75,9,6],mlyn:[16,71,9,6],lodzie:[18,95,10,7],kaplica:[42,98,9,6],odlewnia:[66,87,9,5],wieza:[66,104,11,7]});
+const ROAD0=roads.length;
+['oboz','wrzos','mlyn','lodzie','kaplica','odlewnia','wieza'].forEach(k=>blob(PL[k]));
+[['wschod','oboz'],['oboz','wrzos'],['wrzos','mlyn'],['wrzos','lodzie'],['wrzos','kaplica'],['wrzos','odlewnia'],['oboz','odlewnia'],['odlewnia','wieza'],['mlyn','lodzie']].forEach(r=>road(...r));
+[[30,72,4,3],[50,82,5,3],[30,86,5,4],[10,88,4,3],[52,92,4,3],[24,80,4,3],[36,92,3,2],[12,98,3,2]].forEach(([cx,cy,rx,ry])=>{for(let y=cy-ry;y<=cy+ry;y++)for(let x=cx-rx;x<=cx+rx;x++)if(((x-cx)/rx)**2+((y-cy)/ry)**2<1&&at(x,y)==GRASS)put(x,y,WATER)});
+roads.slice(ROAD0).forEach(([x,y])=>{for(const[i,j]of[[0,0],[1,0],[0,1],[1,1]]){const c=at(x+i,y+j);if(c==WATER)put(x+i,y+j,BRIDGE);else if(c==GRASS||c==TREE)put(x+i,y+j,PATH)}});
+const LAND=[['lodz',57,68,4],['mlyn',19,68,3],['wrak',11,94,4],['kaplica',45,96,4],['odlewnia',69,85,4],['wieza',72,103,3],['kram',67,67,4]].map(([k,x,y,w])=>{for(let i=-1;i<=w;i++){if(i>=0&&i<w)put(x+i,y,HUT);if(at(x+i,y+1)==TREE||at(x+i,y+1)==WATER)put(x+i,y+1,GRASS)}return{k,x,y,w}});
+SPOT.sucha=[67,67];
+const strip=(y0,x0,x1)=>{const r=[];for(let y=y0;y<y0+2;y++)for(let x=x0;x<x1;x++)if(at(x,y)!=TREE)r.push([x,y]);return r};
+const GATE2=strip(59,50,78),GATE3=strip(94,55,78),shut=(l,s)=>l.forEach(([x,y])=>put(x,y,s?GATE:PATH));
+const SHARDS=['mlyn','lodzie','kaplica'].map((k,i)=>{const[x,y]=PL[k];for(let j=0;j<3;j++)for(let q=-1;q<2;q++)if((c=>c==WATER||c==TREE||c>=HUT)(at(x+q,y+j)))put(x+q,y+j,GRASS);return{i,k,x:x*T+8,y:(y+1)*T+8,got:false}});
 const gate=[];for(let y=19;y<=20;y++)for(let x=52;x<78;x++)if(at(x,y)!=TREE)gate.push([x,y]);
 const setGate=s=>{gate.forEach(([x,y])=>put(x,y,s?GATE:PATH));gateShut=s};let gateShut;setGate(true);
 const solid=c=>c==WATER||c==TREE||c>=HUT;
@@ -196,31 +210,34 @@ const LWX=MW*T,LHY=MH*T,ground=mk(LWX,LHY);
  const N=64,nz=[];for(let i=0;i<N*N;i++)nz.push(rnd());
  const n2=(x,y)=>{const X=Math.floor(x),Y=Math.floor(y),f=x-X,g=y-Y,v=(a,b)=>nz[(b&63)*N+(a&63)];return(v(X,Y)*(1-f)+v(X+1,Y)*f)*(1-g)+(v(X,Y+1)*(1-f)+v(X+1,Y+1)*f)*g};
  const pal={g:['#2f6144','#376e49','#427c4c','#549054'],p:['#735244','#80604a','#8d6c51','#a07e5e'],w:['#17434f','#1b4d58','#205a62'],t:['#18322f','#1d3a33','#224238']};
- for(const k in pal)pal[k]=pal[k].map(hx);const bank=hx('#4a3738'),bank2=hx('#33262f'),foam=hx('#5fb3a4'),edge=hx('#5d4540');
+ for(const k in pal)pal[k]=pal[k].map(hx);const palS={g:['#51404e','#5e4a55','#6d5560','#80636c'],p:['#85776f','#978880','#a5968b','#b8a99a'],w:['#6b5140','#77593f','#846648'],t:['#2b2630','#332c36','#3c343d']};for(const k in palS)palS[k]=palS[k].map(hx);const bank=hx('#4a3738'),bank2=hx('#33262f'),foam=hx('#5fb3a4'),edge=hx('#5d4540');
  const kind=(x,y)=>{const j=at(Math.floor((x+(n2(x/7,y/7)-.5)*13)/T),Math.floor((y+(n2(x/7+30,y/7+9)-.5)*13)/T));return j==WATER||j==BRIDGE?'w':j==PATH||j==GATE?'p':j==TREE?'t':'g'};
  const K=new Array(LWX*LHY);for(let y=0;y<LHY;y++)for(let x=0;x<LWX;x++)K[y*LWX+x]=kind(x,y);
- for(let y=0;y<LHY;y++)for(let x=0;x<LWX;x++){const i=y*LWX+x,k=K[i],r=rnd(),v=n2(x/22,y/22);let q;
-  if(k=='w'){const u=o=>y>=o&&K[i-o*LWX]!='w';q=u(4)?(u(2)?bank:bank2):u(5)?foam:pal.w[v>.6?2:v>.35?1:0]}
-  else if(k=='p')q=(y>1&&K[i-LWX]!='p')||K[i+LWX]!='p'?edge:pal.p[r<.04?3:r<.1?0:v+r*.25>.62?2:1];
-  else{const t=k=='t'?pal.t:pal.g;q=t[Math.min(t.length-1,r<.025?t.length-1:(v*2.2+r*.5)|0)]}
+ for(let y=0;y<LHY;y++)for(let x=0;x<LWX;x++){const i=y*LWX+x,k=K[i],r=rnd(),v=n2(x/22,y/22),pl=y+n2(x/9,3)*26>62*T?palS:pal;let q;
+  if(k=='w'){const u=o=>y>=o&&K[i-o*LWX]!='w';q=u(4)?(u(2)?bank:bank2):u(5)?(pl==palS?bank2:foam):pl.w[v>.6?2:v>.35?1:0]}
+  else if(k=='p')q=(y>1&&K[i-LWX]!='p')||K[i+LWX]!='p'?edge:pl.p[r<.04?3:r<.1?0:v+r*.25>.62?2:1];
+  else{const t=k=='t'?pl.t:pl.g;q=t[Math.min(t.length-1,r<.025?t.length-1:(v*2.2+r*.5)|0)]}
   d[i]=q}
  c.putImageData(im,0,0);
  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const k=at(x,y),X=x*T,Y=y*T,r=rnd();
   if(k==BRIDGE){px(c,X,Y,16,16,'#7a5138');for(let i=0;i<16;i+=4){px(c,X+i,Y,1,16,'#4a2f2c');px(c,X+i+1,Y,1,16,'#966a48')}px(c,X+2,Y+2,1,1,'#2b1b22');px(c,X+10,Y+13,1,1,'#2b1b22')}
   if(k==GRASS){const fx=X+3+rnd()*9|0,fy=Y+4+rnd()*8|0;
-   if(r<.22){px(c,fx,fy,1,3,'#6bab60');px(c,fx+2,fy-1,1,4,'#5b9b58');px(c,fx+4,fy,1,3,'#6bab60')}
+   if(r<.22){const[a,b]=y>61?['#a86a9a','#8a5a6c']:['#6bab60','#5b9b58'];px(c,fx,fy,1,3,a);px(c,fx+2,fy-1,1,4,b);px(c,fx+4,fy,1,3,a)}
    else if(r<.28){for(const[a,b]of[[1,0],[0,1],[2,1],[1,2]])px(c,fx+a,fy+b,1,1,r<.25?'#f0d9a0':'#c79ad8');px(c,fx+1,fy+1,1,1,'#e0742f')}
    else if(r<.31){px(c,fx,fy,6,4,'#55526b');px(c,fx+1,fy-1,4,2,'#77738f');px(c,fx,fy+4,6,1,'#22463a')}
    else if(r<.335){px(c,fx+1,fy+2,2,3,'#dcc9a2');px(c,fx-1,fy,6,2,'#b23a4e');px(c,fx,fy-1,4,1,'#dc6a60')}}
-  if(k==WATER&&r<.1){ell(c,X+8,Y+9,4,2,'#3f7d50');px(c,X+8,Y+8,4,1,'#205a62');if(r<.03)px(c,X+6,Y+6,2,2,'#eab4c8')}}
+  if(k==WATER&&y>61&&r<.5){px(c,X+3,Y+4,7,1,'#4a3738');px(c,X+9,Y+4,1,6,'#4a3738');px(c,X+9,Y+10,5,1,'#4a3738')}
+  if(k==WATER&&y<61&&r<.1){ell(c,X+8,Y+9,4,2,'#3f7d50');px(c,X+8,Y+8,4,1,'#205a62');if(r<.03)px(c,X+6,Y+6,2,2,'#eab4c8')}}
  for(let j=0;j<3;j++){px(c,14*T,(53*T)+j*9,60,6,'#4a3738');px(c,14*T,(53*T)+j*9,60,1,'#6b4a4c');for(let i=0;i<8;i++){px(c,14*T+3+i*7,53*T-1+j*9,4,3,'#6bab60');px(c,14*T+4+i*7,53*T+j*9,2,2,j==1?'#e0742f':'#a6d184')}}
  // kamienny krąg areny
- const[ax,ay]=PL.arena;for(let i=0;i<40;i++){const a=i/40*6.283;px(c,ax*T+8+Math.cos(a)*112,ay*T+8+Math.sin(a)*70,6,4,i%3?'#55526b':'#77738f')}
+ for(const[ax,ay]of[PL.arena,PL.wieza])for(let i=0;i<40;i++){const a=i/40*6.283;px(c,ax*T+8+Math.cos(a)*112,ay*T+8+Math.sin(a)*70,6,4,i%3?'#55526b':'#77738f')}
 })();
 const TREES=[0,1,2].map(v=>{const o=mk(26,40),c=o.getContext('2d');px(c,11,32,4,7,'#4a2f2c');px(c,11,32,1,7,'#2f1f26');
  const p=[['#17363a','#205046','#2f6b50'],['#1a2f3c','#23464c','#32625a'],['#22382f','#375838','#54753f']][v];
  [[3,10,6],[9,14,9],[16,17,12]].forEach(([y,h,w])=>{for(let i=0;i<h;i++){const k=Math.max(1,Math.round(w*i/h));px(c,13-k,y+i,k*2,1,p[0]);px(c,13-k+Math.ceil(k*.5),y+i,Math.ceil(k*1.1),1,p[1]);if(i%4==1)px(c,13+(k>>2),y+i,Math.ceil(k*.45),1,p[2])}});
  return outline(o)});
+const TREES2=[0,1,2].map(v=>{const o=mk(26,40),c=o.getContext('2d'),b=['#4a3f48','#574a50','#43373c'][v],h=['#75686e','#8a7674','#6b5a58'][v];for(let i=0;i<30;i++)px(c,12+Math.round(Math.sin(i/7+v)*1.5),39-i,i<12?4:i<22?3:2,1,b),px(c,12+Math.round(Math.sin(i/7+v)*1.5),39-i,1,1,h);
+ for(const[y,d,l]of[[22,-1,8],[17,1,9],[13,-1,6],[10,1,5],[26,1,5]])for(let i=0;i<l;i++){px(c,13+d*(i+1),y-(i*.8|0)+v,2,1,b);if(i==l-1){px(c,13+d*(i+2),y-i-2+v,1,3,b);if(v==1)px(c,12+d*(i+2),y-i-3+v,3,2,'#a04a3c')}}return outline(o)});
 const HUTS=(()=>{const o=mk(66,54),c=o.getContext('2d');px(c,5,28,56,25,'#7a5138');for(let i=0;i<5;i++){px(c,5,28+i*5,56,1,'#4a2f2c');px(c,5,29+i*5,56,1,'#966a48')}
  for(let y=0;y<31;y++){const k=Math.min(32,19+y*.55|0);px(c,33-k,y+1,k*2,1,y%5==4?'#6b4a2c':y%5==0?'#c29a55':'#a37c42')}
  for(let i=0;i<60;i++)px(c,8+rnd()*48,3+rnd()*26,1,3,rnd()<.5?'#6b4a2c':'#d4b06a');px(c,6,29,54,2,'#33212a');
@@ -285,6 +302,7 @@ function makeAudio(c){
   drink(o,r){for(let i=0;i<3;i++)tone(o,{f:(210+i*45)*r,f2:(390+i*50)*r,a:.02,d:.07,v:.3,at:i*.12});tone(o,{f:880,f2:1320,a:.03,d:.35,v:.09,at:.36})},
   bark(o,r){for(const at of[0,.13]){tone(o,{f:430*r,f2:210,a:.01,d:.08,v:.3,w:'sawtooth',lp:1300,at});hiss(o,{f:900,f2:500,d:.07,v:.25,at})}},
   bolt(o,r){tone(o,{f:190*r,f2:90,d:.09,v:.35,w:'triangle'});hiss(o,{f:2600*r,f2:900,a:.01,d:.12,v:.35,q:1.5})},
+  bell(o,r){for(const[m,v,d]of[[1,.34,2.2],[2.02,.2,1.6],[2.74,.15,1.2],[4.1,.08,.8]])tone(o,{f:147*r*m,f2:145*r*m,a:.006,d,v});hiss(o,{f:1800,f2:600,d:.12,v:.3})},
   drum(o,r){tone(o,{f:88*r,f2:38,d:.3,v:.4});hiss(o,{f:320,f2:130,d:.08,v:.12})},
   lose(o){[220,207,165,110].forEach((f,i)=>tone(o,{f,f2:f*.97,a:.03,d:.9,v:.18,w:'triangle',at:i*.24}))},
   win(o){[262,330,392,523,659].forEach((f,i)=>{tone(o,{f,a:.03,d:1.6,v:.13,w:'triangle',at:i*.16});tone(o,{f:f/2,a:.05,d:1.6,v:.09,at:i*.16})})},
@@ -295,7 +313,7 @@ function makeAudio(c){
  const BOOST={swing:3,hit:2,wisp:2.4,throw:3.5,dash:2.2,grass:2.2,dirt:2.2,wood:2,hurt:1.7,die:1.4,burst:1.6,spore:1.4,crackle:2.5,drum:1.6,stomp:1.3,roar:.8};
  const DRY=new Set(['grass','dirt','wood','crackle','cricket']);
  return{names:Object.keys(S),master,
-  play(n,pan=0,v=1){const o=out(Math.max(-1,Math.min(1,pan)),DRY.has(n)?0:/boom|roar|stomp|light|gate|owl|win|lose|die/.test(n)?.5:.18),r=.92+Math.random()*.16;v*=BOOST[n]||1;{const g=c.createGain();g.gain.value=v;g.connect(o);S[n](g,r)}},
+  play(n,pan=0,v=1){const o=out(Math.max(-1,Math.min(1,pan)),DRY.has(n)?0:/bell|boom|roar|stomp|light|gate|owl|win|lose|die/.test(n)?.5:.18),r=.92+Math.random()*.16;v*=BOOST[n]||1;{const g=c.createGain();g.gain.value=v;g.connect(o);S[n](g,r)}},
   wind(){for(const[f,v,s]of[[260,.05,.07],[620,.018,.11]]){const n=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain(),l=c.createOscillator(),m=c.createGain();n.buffer=noise;n.loop=true;b.type='bandpass';b.frequency.value=f;b.Q.value=.8;g.gain.value=v;l.frequency.value=s;m.gain.value=v*.6;l.connect(m).connect(g.gain);n.connect(b).connect(g).connect(master);n.start();l.start()}}}}
 function startAudio(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();au=makeAudio(ac);au.wind();setMute(mute)}ac.resume()}
 function setMute(m){mute=m;try{localStorage.setItem('rdest-cisza',m?'1':'0')}catch{}$('snd').textContent='Dźwięk: '+(m?'wył.':'wł.');$('snd').setAttribute('aria-pressed',String(!m));if(au)au.master.gain.setTargetAtTime(m?0:1.7,ac.currentTime,.02)}
@@ -307,7 +325,7 @@ function ambience(){ // odgłosy otoczenia, kroki i bęben podczas walki z bosse
  const ph=P.run|0;if(ph!=lastStep){lastStep=ph;if(!P.dash&&P.hp>0){const c=cell(P.x,P.y+2);sfx(c==BRIDGE?'wood':c==PATH?'dirt':'grass')}}
  if(boss&&boss.hp>0){const k=boss.hp<15?26:38;if(tick%(k*4)==0||tick%(k*4)==k||tick%(k*4)==(k*2.5|0))sfx('drum')}
  else{if(tick%95==0&&Math.random()<.6)sfx('cricket',camX+Math.random()*W);
-  if(tick%240==0&&Math.random()<.5){const wx=P.x+(Math.random()-.5)*260,wy=P.y+(Math.random()-.5)*200;if(cell(wx,wy)==WATER)sfx('frog',wx)}
+  if(tick%240==0&&Math.random()<.5){const wx=P.x+(Math.random()-.5)*260,wy=P.y+(Math.random()-.5)*200;if(cell(wx,wy)==WATER&&wy<61*T)sfx('frog',wx)}
   if(tick%900==450&&Math.random()<.6)sfx('owl',camX+Math.random()*W)}
  for(const f of FIRES)if(f.lit){const D=dist(f,P);if(D<150&&Math.random()<.16)sfx('crackle',f.x,1.01-D/150)}}
 
@@ -317,6 +335,7 @@ const WEAPONS={
  wlocznia:{n:'Włócznia',o:'Na zmianę tnie i kłuje. Dobra na początek.',c:0,d:1,t:20,r:34,arc:1.15,il:17,al:22},
  kord:{n:'Kord',o:'Krótki, ale bardzo szybki.',c:12,d:1,t:12,r:30,arc:1.2,il:13,al:18},
  topor:{n:'Topór drwala',o:'Powolny. Bije dwa razy mocniej.',c:20,d:2,t:27,r:32,arc:1.3,il:14,al:19},
+ mlot:{n:'Młot odlewnika',o:'Najcięższy. Bije potrójnie.',c:45,d:3,t:31,r:33,arc:1.25,il:14,al:20},
  kosa:{n:'Kosa bojowa',o:'Mocna, z długim i szerokim łukiem.',c:32,d:2,t:23,r:42,arc:1.65,il:18,al:26}};
 let coins=0,owned=new Set(['wlocznia']),weapon='wlocznia';
 const wp=()=>WEAPONS[weapon];
@@ -324,6 +343,7 @@ function arm(c,x,y,a,back,atk,k=weapon){const w=WEAPONS[k],len=atk?w.al:w.il;if(
  const cs=Math.cos(a),sn=Math.sin(a),f=cs<0?-1:1,pt=[],rect=(i0,i1,j0,j1,col)=>{for(let i=i0;i<=i1;i+=.5)for(let j=j0;j<=j1;j+=.5)pt.push([i,j*f,col])};
  if(k=='kord'){rect(-3,2,0,0,'#8a5a34');rect(3,3,-2,2,'#f0bd4e');rect(4,len-2,0,1,'#dfe9ec');rect(4,len,0,0,'#8fa4b4')}
  if(k=='topor'){rect(-back,len,0,0,'#8a5a34');rect(len-6,len-1,1,3,'#8fa4b4');rect(len-8,len+1,4,5,'#dfe9ec')}
+ if(k=='mlot'){rect(-back,len,0,0,'#6b4430');rect(len-6,len,-4,4,'#8a5a2c');rect(len-6,len,-4,-2,'#c98f3e');rect(len-6,len-6,-4,4,'#f0cf7a')}
  if(k=='kosa'){rect(-back,len,0,0,'#6b4430');rect(len-3,len-2,0,1,'#f0bd4e');for(let j=1;j<=13;j++){const q=len-j*j/22;rect(q-(j<9?2:1),q,j,j,j%13<11?'#a9bcc8':'#fff');rect(q-(j<9?2:1),q-(j<9?2:1),j,j,'#f2f8f7')}}
  for(const s of[0,1])for(const[i,j,col]of pt){const X=Math.round(x+cs*i-sn*j),Y=Math.round(y+sn*i+cs*j);s?px(c,X,Y,1,1,col):px(c,X-1,Y-1,3,3,'#120c1c')}}
 
@@ -340,16 +360,20 @@ const LOOK=[
  [MAN,{a:'#4a4638',A:'#6f6a50',h:'#8d8a90',b:'#46603a',B:'#648250',w:'#5e3b26'}],
  [WOMAN,{a:'#3f6e78',A:'#62979c',b:'#8a6a3a',B:'#b08c50',w:'#cfc3a8'}],
  [KID,{h:'#c79a4e',b:'#a8503a',B:'#cf7348'}],
- [MAN,{a:'#6b3a2a',A:'#94563a',h:'#3b2a2c',b:'#4d4a72',B:'#6d6a98',w:'#33212a'}]].map(([r,p])=>folk(r,p));
+ [MAN,{a:'#6b3a2a',A:'#94563a',h:'#3b2a2c',b:'#4d4a72',B:'#6d6a98',w:'#33212a'}],
+ [WOMAN,{a:'#8c8492',A:'#b9b2bd',b:'#1f4a58',B:'#35707c',w:'#a87a48'}],
+ [MAN,{a:'#a99c84',A:'#e6dcc0',h:'#b9b2bd',b:'#7a7266',B:'#a99f8e',w:'#e6dcc0'}]].map(([r,p])=>folk(r,p));
 // kwestie zależą od postępu: 0 ognisk, część, wszystkie
 const TALK=[
  ['Jagna','Zanim wyjdziesz za bramę, zajrzyj do Halszki. Ma ostre rzeczy.','Widać łunę nad lasem! To twoja robota?','Korzenie puściły. Wróć do nas w jednym kawałku.'],
  ['Dziad Miłosz','Trzy ogniska paliły się tu za mojego dziadka. Nikt wtedy nie słyszał o Korzenniku.','Jedno światło to mało. Potrzeba wszystkich trzech.','Gdy ziemia zaświeci na zielono, uciekaj z tego miejsca.'],
  ['Dobrawa','Palisada trzyma potwory z daleka. Tu nic ci nie grozi.','Dziś pierwszy raz spałam do rana.','Polana Korzennika leży na północnym wschodzie.'],
  ['Staszek','Błędne ogniki noszą monety! Serio, widziałem!','Też kiedyś będę łowcą. Mam już kij.','Przyniesiesz mi kawałek kapelusza tego grzyba?'],
- ['Zbyszko','Topór jest powolny, ale błotniak pada od dwóch ciosów.','Flaszką celuj w środek gromady.','Korzennik skacze tam, gdzie stoisz. Nie stój.']];
+ ['Zbyszko','Topór jest powolny, ale błotniak pada od dwóch ciosów.','Flaszką celuj w środek gromady.','Korzennik skacze tam, gdzie stoisz. Nie stój.'],
+ ['Radka','','','Iglaki strzelają prosto. Zrób krok w bok, zanim wystrzelą.'],
+ ['Młynarz Wit','','','Popielec przysiada, zanim skoczy. Wtedy uskakuj.']];
 let folkList=[];
-const FOLK0=[[11,48],[7,48],[19,50],[15,51],[23,47]];
+const FOLK0=[[11,48],[7,48],[19,50],[15,51],[23,47],[61,71],[21,72]];
 const inVillage=(x,y,m=0)=>x>2*T-m&&x<27*T+m&&y>38*T-m&&y<57*T+m;
 const nearShop=()=>state=='play'&&P.hp>0?SHOPS.map(s=>[Math.hypot(P.x-s.x,(P.y-s.y-8)*1.3),s]).filter(q=>q[0]<38).sort((a,b)=>a[0]-b[0]).map(q=>q[1])[0]:undefined;
 function resetFolk(){folkList=FOLK0.map(([x,y],i)=>({i,x:x*T+8,y:y*T+8,hx:x*T+8,hy:y*T+8,vx:0,vy:0,t:40+i*37,d:1,run:0}))}
@@ -359,7 +383,7 @@ function stepFolk(){for(const f of folkList){const D=dist(f,P);
   if(f.vx||f.vy){if(move(f,5,3)){f.vx=f.vy=0;f.t=30}f.run+=.12}}}
 function talk(cx,cy){const el=$('talk'),f=state=='play'&&P.hp>0&&!nearShop()?folkList.filter(f=>dist(f,P)<30).sort((a,b)=>dist(a,P)-dist(b,P))[0]:null;
  el.hidden=!f;if(f){const n=FIRES.filter(q=>q.lit).length,l=TALK[f.i],t=l[0]+': '+l[n==3?3:n?2:1];if(el.textContent!=t)el.textContent=t;el.style.left=clamp((f.x-cx)/W*100,19,81)+'%';el.style.bottom=100-(f.y-cy-24)/H*100+'%'}
- const sn=storyNear(),ns=sn||nearShop();$('shopbtn').hidden=!ns;hudStory();if(ns){const t=sn?sn.l:'E: handel '+ns.who;if($('shopbtn').textContent!=t)$('shopbtn').textContent=t}}
+ const st=storyNear(),sh=nearShop(),sn=st||(sh?null:chatNear()),ns=sn||sh;$('shopbtn').hidden=!ns;hudStory();if(ns){const t=sn?sn.l:'E: handel '+ns.who;if($('shopbtn').textContent!=t)$('shopbtn').textContent=t}}
 
 const SELL=(rows,pal)=>folk(rows,pal)[0][0];
 function bottle(c,x,y,col,hi){px(c,x+2,y,3,1,'#8a5a34');px(c,x+3,y+1,1,2,'#cfe8df');px(c,x+1,y+3,5,5,'#120c1c');px(c,x+1,y+3,5,4,col);px(c,x,y+4,7,3,col);px(c,x+1,y+7,5,1,col);px(c,x+1,y+4,1,2,hi)}
@@ -369,7 +393,7 @@ function makeStall(seller,a1,a2,b1,b2,wares){const o=mk(68,48),c=o.getContext('2
 const bottles=list=>(c,front)=>{if(front)list.forEach((k,i)=>bottle(c,[9,18,43,52][i],25,POTIONS[k].col,POTIONS[k].hi));else{px(c,9,22,14,1,'#8a5a34');px(c,45,22,14,1,'#8a5a34');for(const x of[10,15,46,52])px(c,x,18,3,4,['#6fae58','#c98f3e','#9a6ac0','#c9564e'][x&3])}};
 
 const WELL=[11,52],TORCH=[[26,46],[26,51]];
-function villageDraw(add,L,cx,cy){shopsDraw(add,L,cx,cy);drawGear(add,L,cx,cy);
+function villageDraw(add,L,cx,cy){southDraw(add,L,cx,cy);shopsDraw(add,L,cx,cy);drawGear(add,L,cx,cy);
  if(cx>27*T+40||cy<38*T-W)return;
  add(WELL[1]*T+14,()=>{const x=WELL[0]*T-cx,y=WELL[1]*T-cy;px(g,x-3,y+2,22,14,'#120c1c');px(g,x-2,y+3,20,12,'#66627d');for(let i=0;i<20;i+=5){px(g,x-2+i,y+9,1,3,'#3a3850');px(g,x+i,y+12,1,3,'#3a3850')}px(g,x,y+4,16,4,'#143f4a');px(g,x+3,y+5,5,1,'#5fb3a4');px(g,x-2,y-12,2,16,'#5e3b26');px(g,x+16,y-12,2,16,'#5e3b26');px(g,x-5,y-15,26,4,'#120c1c');px(g,x-4,y-15,24,3,'#a37c42');px(g,x+7,y-11,1,12,'#cfc3a8');px(g,x+5,y,5,4,'#8a5a34')});
  TORCH.forEach(([a,b])=>add(b*T+16,()=>{const x=a*T-cx+8,y=b*T-cy-14;px(g,x-2,y,5,9,'#120c1c');px(g,x-1,y,3,8,'#5e3b26');for(let i=0;i<4;i++)disc(g,x+Math.sin(tick/5+i*1.7+b),y-2-i*2,3-i*.7,i<2?'#e0742f':'#ffd75e');L.push([x,y,38])}));
@@ -412,7 +436,7 @@ function stepGear(){
  for(const k in fx){if(k=='miod'&&fx[k]%300==1&&P.hp<maxHp()){P.hp++;burst(P.x,P.y-16,6,['#ffe9a0'],.8,-.04)}if(--fx[k]<=0)delete fx[k]}
  if(!fx.zywica)ward=0;
  // zwykłe potwory wracają po 45 sekundach, z dala od gracza
- graves=graves.filter(q=>{if(--q.t>0||Math.hypot(q.e.hx-P.x,q.e.hy-P.y)<250)return true;const e=q.e;Object.assign(e,{x:e.hx,y:e.hy,hp:e.k=='mud'?3:2,kb:0,fl:0,vx:0,vy:0});en.push(e);return false});
+ graves=graves.filter(q=>{if(--q.t>0||Math.hypot(q.e.hx-P.x,q.e.hy-P.y)<250)return true;const e=q.e;Object.assign(e,{x:e.hx,y:e.hy,hp:HPK[e.k],kb:0,fl:0,vx:0,vy:0,run:0,wind:0});en.push(e);return false});
  const q=trail[trail.length-1];if(!q||dist(q,P)>5){trail.push({x:P.x,y:P.y});if(trail.length>7)trail.shift()}
  for(const b of bolts){b.x+=b.vx;b.y+=b.vy;b.l--;const c=cell(b.x,b.y);if(b.l<0||c==TREE||c>=HUT){b.l=-1;continue}const e=targets().find(e=>dist(e,b)<(e.k=='boss'?20:10));if(e){b.l=-1;strike(e,1,Math.atan2(b.vy,b.vx));stop=0}}bolts=bolts.filter(b=>b.l>0);
  if(!helper){pal=null;return}
@@ -436,12 +460,13 @@ function hudGear(){let y=42;PK.forEach((k,i)=>{if(!pots[k]&&!fx[k])return;const 
 
 /* ---------- HANDLARZE I PANELE ---------- */
 const SHOPS=[
- {id:'bron',who:'u Halszki',t:'Kram Halszki',say:'Ostre leży po lewej, ostrzejsze po prawej.',at:SPOT.bron,sell:[...Object.keys(WEAPONS).map(k=>['w',k]),['fl']]},
+ {id:'bron',who:'u Halszki',t:'Kram Halszki',say:'Ostre leży po lewej, ostrzejsze po prawej.',at:SPOT.bron,sell:[...Object.keys(WEAPONS).filter(k=>k!='mlot').map(k=>['w',k]),['fl']]},
  {id:'ziola',who:'u zielarki Mirki',t:'Zioła Mirki',say:'Pij powoli. I nie pytaj, co tam pływa.',at:SPOT.ziola,sell:[['p','napar'],['p','miod'],['p','zywica']]},
  {id:'alchemia',who:'u alchemika Ożoga',t:'Pracownia Ożoga',say:'Brwi odrosną. Mikstury są pewne!',at:SPOT.alchemia,sell:[['p','tarnina'],['p','goniec'],['p','swietliki'],['fl']]},
  {id:'zbroje',who:'u płatnerza Drogosza',t:'Zbroje Drogosza',say:'Mierzę raz, kuję dwa razy.',at:SPOT.zbroje,sell:Object.keys(ARMORS).filter(k=>ARMORS[k].c).map(k=>['a',k])},
  {id:'najem',who:'u Gniewka',t:'Najem pomocników',say:'Idzie z tobą jeden naraz. Reszta czeka tutaj.',at:SPOT.najem,sell:Object.keys(HELPERS).map(k=>['h',k])}];
 if(SPOT.kramarz)SHOPS.push({id:'kramarz',who:'u kramarza Pietrka',t:'Wóz Pietrka',say:'W lesie drożej nie będzie, słowo.',at:SPOT.kramarz,sell:[...PK.map(k=>['p',k]),['fl']]});
+SHOPS.push({id:'sucha',who:'u wuja Bogdana',t:'Ostatni kram na Wrzosowisku',say:'Klientów mało, za to każdy wdzięczny.',at:SPOT.sucha,sell:[['w','mlot'],...PK.map(k=>['p',k]),['fl']]});
 SHOPS.forEach(s=>{const w=s.id=='najem'?1:2;s.x=(s.at[0]+w)*T;s.y=(s.at[1]+1)*T+4});
 const STALLS={
  bron:makeStall(SELLER,'#1f7a78','#e6dcc0','#15565a','#b8a98c',(c,f)=>{if(f){flask(c,12,25);flask(c,50,25)}else{px(c,12,17,1,12,'#dfe9ec');px(c,10,27,5,1,'#f0bd4e');px(c,18,16,1,15,'#8a5a34');px(c,19,17,3,5,'#8fa4b4');px(c,52,16,1,16,'#8a5a34');px(c,45,16,8,1,'#dfe9ec');px(c,57,16,1,16,'#8a5a34');px(c,56,15,3,4,'#c3d3dc')}}),
@@ -449,6 +474,7 @@ const STALLS={
  alchemia:makeStall(SELL(MAN,{a:'#4b356e',A:'#7352a0',h:'#d8d4cc',b:'#3d3560',B:'#5e5290',w:'#c98f3e'}),'#6a4596','#e8b84a','#4a2f6c','#b0862f',bottles(['tarnina','goniec','swietliki','tarnina'])),
  zbroje:makeStall(SELL(MAN,{a:'#33212a',A:'#543541',h:'#5a3020',b:'#7a5138',B:'#a07048',w:'#33212a'}),'#8a3a34','#b9c0c8','#64282a','#868e9c',(c,f)=>{if(f){px(c,10,29,11,4,'#8fa4b4');px(c,8,28,15,2,'#c3d3dc')}else for(const[x,a,b]of[[10,'#80502f','#b47c48'],[46,'#77839b','#c0ccd8']]){px(c,x,18,12,3,b);px(c,x+2,18,8,12,a);px(c,x+5,18,2,3,'#2a1c28');px(c,x+2,25,8,1,b)}}),
  kramarz:makeStall(SELL(MAN,{a:'#a8652c',A:'#dc9444',h:'#6b4a3a',b:'#2f5a62',B:'#4a848a',w:'#5e3b26'}),'#c26a34','#2f5a62','#8c4a28','#1f4048',bottles(['napar','goniec','miod','swietliki']))};
+STALLS.sucha=makeStall(SELL(MAN,{a:'#7a4a6c',A:'#a86a9a',h:'#cfc3a8',b:'#5e4434',B:'#8a6a4c',w:'#33212a'}),'#7a4a6c','#cfc3a8','#54324a','#a99c84',bottles(['tarnina','napar','zywica','goniec']));
 const BOSSMAN=SELL(MAN,{a:'#3f5a3a',A:'#64865a',h:'#9a6a3a',b:'#6e3a34',B:'#985248',w:'#33212a'});
 function shopsDraw(add,L,cx,cy){for(const s of SHOPS){const X=s.at[0]*T-cx,Y=(s.at[1]+1)*T-cy;if(X<-90||X>W+40||Y<-20||Y>H+60)continue;L.push([X+(s.id=='najem'?16:32),Y-18,40]);
  add((s.at[1]+1)*T-1,()=>{if(s.id!='najem'){g.drawImage(STALLS[s.id],X-3,Y-48);if(s.id=='kramarz')for(const q of[8,56]){disc(g,X+q,Y-2,6,'#120c1c');disc(g,X+q,Y-2,5,'#8a5a34');disc(g,X+q,Y-2,3,'#4a2f2c');px(g,X+q-4,Y-2,9,1,'#a87a48');px(g,X+q,Y-6,1,9,'#a87a48')}return}
@@ -460,9 +486,9 @@ const DATA={w:WEAPONS,p:POTIONS,a:ARMORS,h:HELPERS},BAGS={w:()=>owned,a:()=>armo
 const money=n=>n+(n%10>1&&n%10<5&&(n%100<12||n%100>14)?' monety':' monet');
 const nowOn=(t,k)=>t=='w'?weapon==k:t=='a'?armor==k:helper==k;
 function equip(t,k){if(t=='w')weapon=k;if(t=='a'){armor=k;P.hp=Math.min(P.hp,maxHp())}if(t=='h')helper=helper==k?null:k}
-function openPanel(p){if(state!='play'||P.hp<=0||endT||!p)return;panel=p;state='shop';for(const k in keys)keys[k]=0;mouse.atk=mouse.fire=false;mouse.tap=null;$('stage').classList.remove('play');$('shopbtn').hidden=$('talk').hidden=true;$('shop').hidden=false;$('shop').scrollTop=0;renderPanel();$('shopclose').focus()}
+function openPanel(p){if(state!='play'||P.hp<=0||endT||!p)return;panel=p;state='shop';if(p.id)p.say=turn(p.id,HELLO[p.id]);for(const k in keys)keys[k]=0;mouse.atk=mouse.fire=false;mouse.tap=null;$('stage').classList.remove('play');$('shopbtn').hidden=$('talk').hidden=true;$('shop').hidden=false;$('shop').scrollTop=0;renderPanel();$('shopclose').focus()}
 const openShop=()=>openPanel(nearShop()),openBag=()=>openPanel('bag');
-function closeShop(){if(state!='shop')return;$('shop').hidden=true;panel=null;state='play';$('stage').classList.add('play');document.activeElement.blur()}
+function closeShop(){if(state!='shop')return;$('shop').hidden=true;panel=null;if(stage)save();state='play';$('stage').classList.add('play');document.activeElement.blur()}
 function act(t,k){const shop=panel!='bag';
  if(t=='fl'){if(coins<4||P.fl>=5)return;coins-=4;P.fl++;sfx('pick')}
  else if(t=='p'){if(!shop){drink(k)}else{if(coins<POTIONS[k].c||pots[k]>=9)return;coins-=POTIONS[k].c;pots[k]++;sfx('pick')}}
@@ -477,7 +503,7 @@ function renderPanel(focus){const bag=panel=='bag',L=$('wares');$('purse').textC
  if(!bag)panel.sell.forEach(r=>row(...r));
  else{const J=document.createElement('h3');J.textContent='Zadania';L.append(J);for(const t of journal()){const p=document.createElement('p');p.textContent=t;L.append(p)}for(const[t,h,l,none]of[['p','Mikstury',PK.filter(k=>pots[k]),'Pusto. Mikstury sprzedają Mirka, Ożóg i Pietrek.'],['w','Broń',[...owned]],['a','Zbroje',[...armors]],['h','Pomocnicy',[...helpers],'Nikogo. Zapytaj Gniewka przy bramie.']]){const H=document.createElement('h3');H.textContent=h;L.append(H);if(l.length)l.forEach(k=>row(t,k));else{const p=document.createElement('p');p.textContent=none;L.append(p)}}}
  if(!L.contains(document.activeElement))$('shopclose').focus()}
-const interact=()=>{const n=storyNear();n?n.go():openShop()};$('shopbtn').onclick=interact;$('shopclose').onclick=closeShop;$('bagbtn').onclick=openBag;
+const interact=()=>{const n=storyNear()||(nearShop()?null:chatNear());n?n.go():openShop()};$('shopbtn').onclick=interact;$('shopclose').onclick=closeShop;$('bagbtn').onclick=openBag;
 addEventListener('keydown',e=>{if(e.repeat)return;const c=e.code;if(state=='shop'){if(c=='Escape'||c=='KeyE'||c=='KeyI'){e.preventDefault();closeShop()}}
  else if(state=='play'){if(c=='KeyE')interact();if(c=='KeyI')openBag();const m=/^(?:Digit|Numpad)([1-6])$/.exec(c);if(m)drink(PK[m[1]-1])}});
 
@@ -490,50 +516,52 @@ const INTRO=[
  [N,'Wtedy ktoś posłał po Rdesta. Zna się na potworach i zawsze pyta, skąd się wzięły.'],
  [R,'Cicho tu jak na wieś. Poszukam Jagny, to ona pisała list.']];
 const STORY={
- jagna:[['Jagna','Rdest? Myślałam, że będziesz wyższy. Nieważne. Dobrze, że jesteś.'],[R,'List mówił o korzeniach.'],['Jagna','Rosną prosto na nas. Kto poszedł je rąbać, wrócił bez siekiery i bez słowa. Coś nimi kieruje.'],['Jagna','Miłosz jest tu najstarszy. Pamięta czasy, gdy na bagnach paliły się ognie. Jego pytaj.']],
- milosz1:[['Dziad Miłosz','Ognie, powiadasz. Były trzy: na zachodzie, na północy i na wschodzie. Póki płonęły, Korzennik spał.'],[R,'Kto je zgasił?'],['Dziad Miłosz','Nikt. Same zgasły. Dawno temu.'],[R,'Ogień sam nie gaśnie, dziadku.'],['Dziad Miłosz','Rozpal je i nie marudź. Zacznij od któregokolwiek.']],
+ jagna:[['Jagna','Rdest? Myślałam, że będziesz wyższy.'],[R,'To przez kapelusz. Bez niego jestem jeszcze niższy.'],['Jagna','Nieważne. Dobrze, że jesteś.'],[R,'List mówił o korzeniach.'],['Jagna','Rosną prosto na nas. Kto poszedł je rąbać, wrócił bez siekiery i bez słowa. Coś nimi kieruje.'],['Jagna','Miłosz jest tu najstarszy. Pamięta czasy, gdy na bagnach paliły się ognie. Jego pytaj.']],
+ milosz1:[['Dziad Miłosz','Ognie, powiadasz. Były trzy: na zachodzie, na północy i na wschodzie. Póki płonęły, Korzennik spał.'],[R,'Kto je zgasił?'],['Dziad Miłosz','Nikt. Same zgasły. Dawno temu.'],[R,'Ogień sam nie gaśnie, dziadku.'],['Dziad Miłosz','A dziadek sam nie chrapie, a wszyscy mówią, że chrapie. Różne rzeczy się dzieją. Rozpal je i nie marudź.']],
  ogien1:[[N,'Płomień liże kamień i spod sadzy wychodzą litery, wyryte dawno i starannie.'],[N,'„Trzy ognie na znak zgody. Wy nie ruszacie gaju, my nie ruszamy wsi.”'],[R,'Zgody? To nie są kajdany. To umowa.'],[R,'Dobrawa zbiera we wsi stare opowieści. Niech mi to wyjaśni.']],
  dobrawa:[['Dobrawa','Umowa z Korzennikiem? Babka mi o tym śpiewała, a ja brałam to za bajkę.'],['Dobrawa','Pilnował gaju, a gaj pilnował wody. Potem przyszła wielka susza. Studnie wyschły wszędzie, tylko nie u nas.'],[R,'Dlaczego nie u was?'],['Dobrawa','Nikt nie pytał. Kto pije, ten nie pyta. Rozpal drugi ogień, może tam też coś zapisali.']],
  ogien2:[[N,'Na drugim kamieniu ktoś zdrapał napis nożem. Zostały trzy słowa.'],[N,'„Kto wziął serce...”'],[N,'W popiele leży kij z wyciętą literą S. Jeszcze ciepły od dłoni.'],[R,'Staszek. Poszedł za mną, mały uparciuch. Ślady prowadzą do brodu na wschodzie.']],
- staszek:[['Staszek','Wcale się nie bałem! Tylko trochę. Chciałem zobaczyć, jak się rozpala ogień.'],[R,'Zobaczysz z bliska, jak podrośniesz. Jesteś cały?'],['Staszek','Tak. Korzenie mnie nie ruszyły. Szukały czegoś, jak ślepy pies.'],['Staszek','Wiesz co? One stukają tak samo jak nasza studnia. W nocy słychać. Buch, buch. Dziadek mówi, żebym tam nie chodził.'],[R,'Wracaj ścieżką, prosto do bramy. Muszę pogadać z twoim dziadkiem.']],
+ staszek:[['Staszek','Wcale się nie bałem! Tylko trochę. Chciałem zobaczyć, jak się rozpala ogień.'],[R,'Najpierw uderza się kamieniem w kamień, a potem w palec. Jesteś cały?'],['Staszek','Tak. Policzyłem. Korzenie mnie nie ruszyły. Szukały czegoś, jak ślepy pies.'],['Staszek','Wiesz co? One stukają tak samo jak nasza studnia. W nocy słychać. Buch, buch. Dziadek mówi, żebym tam nie chodził.'],[R,'Wracaj ścieżką, prosto do bramy. Muszę pogadać z twoim dziadkiem.']],
  milosz2:[[R,'Co jest w studni, Miłosz?'],['Dziad Miłosz','...'],['Dziad Miłosz','Miałem dwadzieścia lat, a moja córka umierała z pragnienia. Poszedłem do gaju i wyrwałem mu nasienie z piersi.'],['Dziad Miłosz','Wrzuciłem je do studni. Woda wróciła jeszcze tej nocy. A ja obszedłem ognie i zgasiłem wszystkie trzy, żeby nie znalazł drogi.'],[R,'Szukał jej po omacku. Przez czterdzieści lat.'],['Dziad Miłosz','Powiedz im, jeśli chcesz. Albo zrób z tym to, czego ja nie umiałem. Wyjmij je.']],
  studnia:[[N,'Wiadro wraca ciężkie. Na dnie leży nasienie wielkości pięści. Bije.'],[N,'Gdzieś daleko, na północnym wschodzie, odpowiada mu drugie, wolniejsze uderzenie.'],[R,'Więc tak brzmi cisza, której nikt nie mógł przespać.'],[R,'Został ostatni ogień. Potem spotkam się z gospodarzem.']],
  ogien3:[[N,'Trzeci ogień zajmuje się od razu, jakby na to czekał.'],[N,'„Kto przyjdzie z pustymi rękami, niech zawróci. Kto przyjdzie oddać, niech się nie boi.”'],[N,'Korzenie na północnym wschodzie rozsuwają się z trzaskiem.'],[R,'Nie znam nikogo, kto po czterdziestu latach słucha, zanim uderzy.']],
  boss:[[KO,'CZŁOWIEK. ZNOWU CZŁOWIEK.'],[R,'Przyszedłem porozmawiać.'],[KO,'TAMTEN TEŻ TAK MÓWIŁ.']],
  gniew:[[KO,'SŁYSZĘ JE. BIJE. MASZ JE PRZY SOBIE!']],
- wybor:[[N,'Korzennik osuwa się na kolana. Kapelusz pęka mu na brzegu, a w piersi ma pustą dziuplę wielkości pięści.'],[KO,'Oddaj. Albo skończ.'],[R,'Bez nasienia studnia w Olszynach może wyschnąć. Z nim on znów wstanie.']],
- koniecLaska:[[N,'Nasienie wchodzi w dziuplę jak klucz w zamek. Dwa bicia zmieniają się w jedno.'],[KO,'Ciepłe. Ktoś o nie dbał.'],[R,'Dbał. Źle zrobił i dbał. Jedno i drugie.'],[N,'Korzenie cofają się spod wsi. Studnia wysycha na trzy dni, a czwartego ranka wybija przy niej źródło.'],[N,'Miłosz sam poszedł do gaju. Długo go nie było. Wrócił z naręczem suchych gałęzi i od tej pory pilnuje ognisk.']],
- koniecSmierc:[[N,'Kapelusz spada w trawę. Drugie bicie urywa się w pół uderzenia.'],[N,'Nasienie w torbie Rdesta stygnie powoli, przez całą drogę do bramy.'],['Jagna','Koniec? Naprawdę koniec?'],[R,'Koniec. Pilnujcie studni. Nikt już nie pilnuje wody za was.'],[N,'Tej nocy Olszyny przespały do rana. Tylko Miłosz siedział przy studni i nasłuchiwał.']]};
+ wybor:[[N,'Korzennik osuwa się na kolana. Kapelusz pęka mu na brzegu, a w piersi ma pustą dziuplę wielkości pięści.'],[KO,'Oddaj. Albo skończ.'],[R,'Bez nasienia studnia w Olszynach może wyschnąć. Z nim on znów wstanie.']]};
 const CHAP=['Rozdział 1: List','Rozdział 1: List','Rozdział 2: Trzy ognie','Rozdział 2: Trzy ognie','Rozdział 3: Zdrapane słowa','Rozdział 3: Zdrapane słowa','Rozdział 4: Studnia','Rozdział 4: Studnia','Rozdział 5: Ostatni ogień','Rozdział 6: Gospodarz gaju'];
 const TASK=['Porozmawiaj z Jagną','Zapytaj Dziada Miłosza o ognie','Rozpal pierwsze ognisko','Pokaż Dobrawie treść napisu','Rozpal drugie ognisko','Znajdź Staszka przy brodzie','Zapytaj Miłosza o studnię','Zajrzyj do studni w Olszynach','Rozpal ostatnie ognisko','Idź na polanę Korzennika'];
-const objective=()=>TASK[stage],litN=()=>FIRES.filter(f=>f.lit).length,allowed=()=>stage<2?0:stage<4?1:stage<8?2:3;
+const objective=()=>TASK[stage]+(stage==13?` (${SHARDS.filter(s=>s.got).length} z 3)`:''),litN=()=>FIRES.filter(f=>f.lit).length,allowed=()=>stage<2?0:stage<4?1:stage<8?2:3;
 const unlit=()=>FIRES.filter(f=>!f.lit).sort((a,b)=>dist(a,P)-dist(b,P))[0];
 const WELLP={x:WELL[0]*T+8,y:WELL[1]*T+22};
-const storySpot=()=>[folkList[0],folkList[1],null,folkList[2],null,folkList[3],folkList[1],WELLP][stage]||null;
-function goal(){const t=storySpot()||(stage<9?unlit():null)||{x:PL.arena[0]*T,y:PL.arena[1]*T},a=inVillage(P.x,P.y),b=inVillage(t.x,t.y);return a==b?t:{x:27*T,y:49*T}}
+const storySpot=()=>[folkList[0],folkList[1],null,folkList[2],null,folkList[3],folkList[1],WELLP,null,null,folkList[1],folkList[2],folkList[5],null,folkList[5],forge?null:FORGEP][stage]||null;
+function goal(){let t=storySpot()||(stage<9?unlit():null);
+ if(!t&&stage==13)t=SHARDS.filter(s=>!s.got).sort((a,b)=>dist(a,P)-dist(b,P))[0];
+ if(!t){const[x,y]=PL[stage==16?'wieza':stage==15?'odlewnia':'arena'];t={x:x*T,y:y*T}}
+ if(south(P)!=south(t))t={x:GATE2[0][0]*T+16,y:(south(P)?58:63)*T};
+ const a=inVillage(P.x,P.y),b=inVillage(t.x,t.y);return a==b?t:{x:27*T,y:49*T}}
 // zadania poboczne: 0 brak, 1 w toku, 2 zrobione, 3 odebrane
 const SIDE={
  zbyszko:{f:4,need:6,t:'Pokonaj 6 błotniaków dla Zbyszka',ask:[['Zbyszko','Błotniaki zżarły mi trzy sieci i lewy but. Sprawisz sześciu porządne lanie?'],[R,'But też mam odzyskać?'],['Zbyszko','But im zostaw. Zapłacę dwadzieścia monet.']],end:[['Zbyszko','Sześć! Słyszałem z drugiego brzegu. Trzymaj, uczciwie zarobione.']],pay(){coins+=20},gain:'20 monet'},
  dobrawa:{f:2,need:5,t:'Pokonaj 5 ogników dla Dobrawy',ask:[['Dobrawa','Ogniki zwodzą ludzi ze ścieżki. Mirka robi ze mną napary dla tych, co wracają. Przegoń pięć, to się podzielę.']],end:[['Dobrawa','Od rana nikt nie zabłądził. To dla ciebie, prosto z kociołka.']],pay(){pots.napar+=2;pots.miod++;pots.zywica++},gain:'2 napary, miód i żywicę'},
  jagna:{f:0,need:1,t:'Znajdź srebrny grzebień Jagny na zachodniej polanie',ask:[['Jagna','Skoro i tak idziesz w las... Na zachodniej polanie zgubiłam grzebień po matce. Srebrny. Głupia sprawa.'],[R,'Nie ma głupich spraw. Są tylko zgubione grzebienie.']],end:[['Jagna','To on! Nawet ząbka nie brakuje. Weź to, matka kazałaby mi podziękować.']],pay(){coins+=25},gain:'25 monet'}};
-function resetStory(){stage=0;side={zbyszko:{s:0,n:0},dobrawa:{s:0,n:0},jagna:{s:0,n:0}};ragedLine=mercy=false;queue=[];after=null}
+function resetStory(){stage=0;side=Object.fromEntries(Object.keys(SIDE).map(k=>[k,{s:0,n:0}]));resetAct2();ragedLine=mercy=false;queue=[];after=null}
 function scene(lines,then,opts){queue=lines.slice();after=then||null;choices=opts||null;state='story';for(const k in keys)keys[k]=0;for(const k in hit)hit[k]=0;mouse.atk=mouse.fire=false;mouse.tap=null;$('stage').classList.remove('play');$('shopbtn').hidden=$('talk').hidden=$('toast').hidden=true;toastT=0;$('dlg').hidden=false;showLine()}
 const FACE={'Jagna':()=>LOOK[0][0][0],'Dziad Miłosz':()=>LOOK[1][0][0],'Dobrawa':()=>LOOK[2][0][0],'Staszek':()=>LOOK[3][0][0],'Zbyszko':()=>LOOK[4][0][0],'Rdest':()=>SKINS[armor].F.stand[0],'Korzennik':()=>BOSS[0]};
 function showLine(){lineAt=performance.now();const[w,t]=queue[0],c=$('face').getContext('2d');$('dlgwho').textContent=w;$('dlgwho').hidden=!w;$('dlgtxt').textContent=t;$('dlgtxt').className=w?'':'nar';$('face').hidden=!w;c.clearRect(0,0,24,24);
- if(w){const s=FACE[w]();if(w==KO)c.drawImage(s,8,0,42,42,0,0,24,24);else c.drawImage(s,12-(s.width>>1),w=='Staszek'?6:2)}
+ if(w){const s=FACE[w]();if(w==KO||w==SU)c.drawImage(s,w==KO?8:10,0,42,42,0,0,24,24);else c.drawImage(s,12-(s.width>>1),w=='Staszek'?6:2)}
  const last=queue.length==1&&choices;$('dlgnext').hidden=!!last;const B=$('dlgopts');B.textContent='';if(last)choices.forEach(([l,f],i)=>{const b=document.createElement('button');b.textContent=`${i+1}. ${l}`;b.onclick=e=>{e.stopPropagation();pick(i)};B.append(b)})}
 function pick(i){if(state!='story'||!choices||queue.length!=1||performance.now()-lineAt<400)return;const f=choices[i]&&choices[i][1];if(!f)return;choices=null;queue=[];closeScene();f()}
 function nextLine(){if(state!='story'||performance.now()-lineAt<180)return;if(queue.length==1&&choices)return;queue.shift();if(queue.length){showLine();return}closeScene();const f=after;after=null;if(f)f()}
 function closeScene(){$('dlg').hidden=true;state='play';$('stage').classList.add('play')}
 $('dlg').onclick=nextLine;
 addEventListener('keydown',e=>{if(state!='story')return;if(['Space','Enter','KeyE'].includes(e.code)&&!e.target.closest?.('#dlgopts')){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)nextLine()}else{const m=/^Digit([12])$/.exec(e.code);if(m){e.stopImmediatePropagation();pick(m[1]-1)}}},true);
-const advance=n=>{stage=n;sfx('pick')};
+const advance=n=>{stage=n;sfx('pick');syncGates();save()};
 const guards=()=>en.filter(e=>e.fire==9).length;
 function hideStaszek(){const f=folkList[3];let x=61*T,y=27*T,q=0;while(blocked(x,y,6,5)&&q++<200){x=(60+(Math.random()-.5)*12)*T;y=(28+(Math.random()-.5)*6)*T}Object.assign(f,{x,y,hx:x,hy:y,vx:0,vy:0});
  for(const[a,b,k]of[[-34,0,'mud'],[30,14,'mud'],[4,-34,'wisp'],[0,32,'mud']]){let X=x+a,Y=y+b,z=0;while(k=='mud'&&blocked(X,Y,6,4)&&z++<80){X=x+(Math.random()-.5)*(50+z);Y=y+(Math.random()-.5)*(40+z)}en.push({k,x:X,y:Y,hx:X,hy:Y,vx:0,vy:0,d:1,hp:k=='mud'?3:2,fl:0,kb:0,t:0,fire:9})}}
 // kto w pobliżu ma coś do powiedzenia
 function storyNear(){if(state!='play'||P.hp<=0||endT||boss)return null;const s=storySpot();
- if(s&&dist(s,P)<(s==WELLP?30:30)){if(stage==5&&guards())return null;return{l:s==WELLP?'E: zajrzyj do studni':'E: porozmawiaj ('+TALK[s.i][0]+')',go:mainTalk}}
+ if(s&&dist(s,P)<(s==WELLP?30:30)){if(stage==5&&guards())return null;return{l:s==FORGEP?'E: rozpal piec':s==WELLP?'E: zajrzyj do studni':'E: porozmawiaj ('+TALK[s.i][0]+')',go:mainTalk}}
  for(const k in SIDE){const q=SIDE[k],f=folkList[q.f],z=side[k];if(stage>0&&f!=s&&dist(f,P)<30&&(z.s==0||z.s==2))return{l:'E: '+(z.s?'oddaj zadanie':'zadanie')+' ('+TALK[q.f][0]+')',go(){if(z.s==0)scene(q.ask,()=>{z.s=1;say('Nowe zadanie. Szczegóły w ekwipunku');if(k=='jagna')dropComb()});else scene(q.end,()=>{z.s=3;q.pay();sfx('light');say('Dostajesz '+q.gain)})}}}
  return null}
 function dropComb(){const[x,y]=PL.zachod;let a=(x-6)*T,b=(y+3)*T,q=0;while(blocked(a,b,6,5)&&q++<300){a=(x+(Math.random()-.5)*14)*T;b=(y+(Math.random()-.5)*9)*T}items.push({x:a,y:b,k:'comb'})}
@@ -543,36 +571,179 @@ function mainTalk(){
  else if(stage==3)scene(STORY.dobrawa,()=>advance(4));
  else if(stage==5)scene(STORY.staszek,()=>{const f=folkList[3],[x,y]=FOLK0[3];Object.assign(f,{x:x*T+8,y:y*T+8,hx:x*T+8,hy:y*T+8,vx:0,vy:0});advance(6)});
  else if(stage==6)scene(STORY.milosz2,()=>advance(7));
- else if(stage==7)scene(STORY.studnia,()=>advance(8))}
+ else if(stage==7)scene(STORY.studnia,()=>advance(8));else act2Talk()}
 function stepStory(){if(state!='play'||P.hp<=0||endT)return;const n=litN();
  if(toastT>110)return; // najpierw widać zapalony ogień
  if(stage==2&&n>=1)scene(STORY.ogien1,()=>advance(3));
  else if(stage==4&&n>=2)scene(STORY.ogien2,()=>{hideStaszek();advance(5)});
  else if(stage==8&&n>=3)scene(STORY.ogien3,()=>advance(9));
  else if(boss&&!boss.hello&&boss.z<=0){boss.hello=true;scene(STORY.boss)}
- else if(boss&&boss.hp<15&&boss.hp>1&&!ragedLine){ragedLine=true;scene(STORY.gniew)}
+ else if(boss&&boss.k2&&!boss.hello){boss.hello=true;scene(STORY.suszyca)}
+ else if(boss&&boss.k2&&boss.hp<23&&boss.hp>1&&!boss.said){boss.said=true;scene(STORY.suszgniew)}
+ else if(boss&&!boss.k2&&boss.hp<15&&boss.hp>1&&!ragedLine){ragedLine=true;scene(STORY.gniew)}
  if(stage==5&&guards()&&dist(folkList[3],P)<60&&!toastT)say('Najpierw przegoń potwory od Staszka')}
-function counted(e){for(const[k,t]of[['zbyszko','mud'],['dobrawa','wisp']])if(e.k==t&&side[k].s==1&&++side[k].n>=SIDE[k].need){side[k].s=2;say('Zadanie gotowe. Wróć do osadnika: '+TALK[SIDE[k].f][0])}}
-function verdict(){const b=boss;b.hp=1;b.vx=b.vy=0;b.t=-9999;spikes=[];shots=[];bolts=[];if(state!='play')return;
- scene(STORY.wybor,null,[['Oddaj nasienie',()=>{mercy=true;b.hp=0;bossDead=true;sfx('light');burst(b.x,b.y-14,140,['#7dffc0','#8fd05a','#ffeec4'],3,-.03);end(true)}],['Dobij Korzennika',()=>{mercy=false;b.fate=true;strike(b,9,0)}]])}
-function epilogue(){scene(mercy?STORY.koniecLaska:STORY.koniecSmierc,()=>finish(true))}
+function counted(e){for(const[k,t]of[['zbyszko','mud'],['dobrawa','wisp'],['wit','popielec']])if(e.k==t&&side[k].s==1&&++side[k].n>=SIDE[k].need){side[k].s=2;say('Zadanie gotowe. Wróć do osadnika: '+TALK[SIDE[k].f][0])}}
+function verdict(){const b=boss;b.hp=1;b.vx=b.vy=0;b.t=-9999;spikes=[];shots=[];bolts=[];if(state!='play')return;if(b.k2){verdict2(b);return}
+ scene(STORY.wybor,null,[['Oddaj nasienie',()=>{mercy=true;b.hp=0;sfx('light');burst(b.x,b.y-14,140,['#7dffc0','#8fd05a','#ffeec4'],3,-.03);boss1Over();scene(STORY.poLasce)}],['Dobij Korzennika',()=>{mercy=false;b.fate=true;strike(b,9,0)}]])}
+function epilogue(){scene([...(river?STORY.rzekaDzika:STORY.rzekaCicha),...(mercy?STORY.finLaska:STORY.finSmierc),...STORY.fin],()=>finish(true))}
 function storyMarks(cx,cy){if(state=='title'||boss)return;const mark=(x,y,c,q)=>{const b=Math.round(Math.sin(tick/12)*1.5);px(g,x-2,y-9+b,5,10,'#120c1c');if(q){px(g,x-1,y-8+b,3,1,c);px(g,x+1,y-7+b,1,2,c);px(g,x,y-5+b,1,2,c);px(g,x,y-2+b,1,1,c)}else{px(g,x,y-8+b,1,5,c);px(g,x,y-2+b,1,1,c)}};
- const s=storySpot();if(s)mark(Math.round(s.x-cx),Math.round(s.y-cy)-(s==WELLP?46:26),'#ffd75e');
+ const s=storySpot();if(s)mark(Math.round(s.x-cx),Math.round(s.y-cy)-(s==WELLP?46:s==FORGEP?40:26),'#ffd75e');
  if(stage>0)for(const k in SIDE){const f=folkList[SIDE[k].f],z=side[k].s;if(f!=s&&(z==0||z==2))mark(Math.round(f.x-cx),Math.round(f.y-cy)-26,z?'#8fd05a':'#8fd0ff',true)}}
 function hudStory(){const el=$('quest'),v=state!='title'&&!boss;el.hidden=!v;if(v){const t=CHAP[stage]+'\n'+objective();if(el.textContent!=t)el.textContent=t}}
 function journal(){const r=[CHAP[stage]+'. '+objective()+'.'];for(const k in SIDE){const q=SIDE[k],z=side[k];if(z.s==1)r.push(q.t+(q.need>1?` (${z.n} z ${q.need})`:'')+'.');if(z.s==2)r.push(q.t+': gotowe, wróć po nagrodę.')}return r}
+
+/* ---------- AKT DRUGI: WRZOSOWISKO ---------- */
+const south=p=>p.y>61*T,HPK={mud:3,wisp:2,popielec:4,iglak:3};
+const MOB2={popielec:folk({body:['............aa..','..a...a....aBBa.','.aBa.aBa..aBBBBa','aBBBaBBBaaBBeBBB','aBBBBBBBBBBBBBww','aBwBBBwBBBBBBwe.','.aBBBBBBBBBBBa..','..aBBaaaaBBa....'],legs:[['..aa.a...aa.a...','..a..a...a..a...'],['...aaa....aaa...','....a......a....']]},{a:'#2c262e',B:'#75686e',w:'#e0742f',e:'#ffd75e'}),
+ iglak:folk({body:['...w..w..w....','....wwwww.....','..w.wAAAw.w...','...wAAAAAw....','....bbbbb.....','...bBBBBBb....','..bBeBBeBBb...','..bBBBBBBBb...','..bBBeeeBBb...','...bBBBBBb....'],legs:[['....bb.bb.....','...bb...bb....'],['....bb.bb.....','....bb.bb.....']]},{A:'#a04a8c',w:'#dc8cc4',b:'#3f4028',B:'#86864c',e:'#1b1220'})};
+function drawMob2(e,x,y){const wind=e.wind>0,s=MOB2[e.k][wind?tick>>1&1:e.t>>3&1][(e.d>0?0:1)+(e.fl||wind&&tick&4?2:0)];shadow(x,y,7);g.drawImage(s,x-(s.width>>1)+(wind?(tick&2)-1:0),y-s.height+1)}
+function special(e,D,alive){const see=D<120&&alive&&!inVillage(P.x,P.y);if(D<1)return;const ux=(P.x-e.x)/D,uy=(P.y-e.y)/D;e.cd=(e.cd||60)-1;
+ if(e.k=='iglak'){e.vx=e.vy=0;if(see)e.d=ux>0?1:-1;if(see&&e.cd<=0){e.cd=fx.swietliki?170:105;spore(e.x,e.y-5,Math.atan2(uy,ux),1.35);sfx('spore',e.x,.6)}else if(e.cd<1)e.cd=1;return}
+ // popielec: przysiada, potem szarżuje po prostej
+ if(e.run>0){e.run--;e.vx=e.rx;e.vy=e.ry;if(tick%3==0)burst(e.x,e.y-3,1,['#e0742f','#75686e'],.5,0);if(!e.run)e.cd=70}
+ else if(e.wind>0){e.wind--;e.vx=e.vy=0;if(!e.wind){e.run=20;const v=fx.swietliki?1.9:3;e.rx=ux*v;e.ry=uy*v;sfx('dash',e.x)}}
+ else if(see&&D<75&&e.cd<=0)e.wind=30;else if(e.cd<1)e.cd=1}
+
+const LM=(()=>{const mkL=(w,h,f)=>{const o=mk(w,h);f(o.getContext('2d'));return outline(o)},stone=(c,x,y,w,h)=>{px(c,x,y,w,h,'#6b6372');for(let j=0;j<h;j+=5)for(let i=(j%2)*4;i<w;i+=8){px(c,x+i,y+j,1,5,'#4b4452');px(c,x+i+1,y+j,Math.min(6,w-i-1),1,'#8c8492')}for(let j=4;j<h;j+=5)px(c,x,y+j,w,1,'#4b4452')};
+ return{
+ lodz:mkL(68,40,c=>{for(let y=0;y<18;y++){const k=Math.round(32*Math.sqrt(1-((17-y)/18)**2));px(c,33-k,y+4,k*2,1,y%5==4?'#4a2f2c':'#7a5138')}px(c,2,21,62,3,'#a87a48');px(c,5,24,3,15,'#4a2f2c');px(c,58,24,3,15,'#4a2f2c');px(c,8,24,50,15,'#2a1c28');px(c,22,28,20,8,'#8a3a34');px(c,22,28,20,2,'#c26a54');px(c,12,29,5,7,'#f0bd4e');px(c,13,30,3,4,'#fff3d8')}),
+ mlyn:mkL(66,76,c=>{for(let y=0;y<46;y++){const k=11+y*.22|0;stone(c,33-k,30+y,1,1);px(c,33-k,30+y,k*2,1,y%6==5?'#4b4452':'#6b6372');px(c,33-k,30+y,4,1,'#4b4452')}for(let y=0;y<13;y++)px(c,33-y,18+y,y*2,1,'#5b3c37');px(c,28,60,10,16,'#2a1c28');px(c,30,42,6,6,'#2a1c28');
+  for(const[a,l]of[[.5,30],[2.07,26],[3.64,14],[5.21,30]])for(let i=2;i<l;i++){const X=33+Math.cos(a)*i,Y=31+Math.sin(a)*i;px(c,X,Y,2,2,'#a87a48');if(i>7&&i%4<2)px(c,X+Math.sin(a)*4,Y-Math.cos(a)*4,3,3,'#cfc3a8')}px(c,31,29,5,5,'#33212a')}),
+ wrak:mkL(68,46,c=>{for(let i=0;i<7;i++){const x=6+i*9,h=16+[2,7,11,14,10,6,3][i];for(let j=0;j<h;j++)px(c,x+Math.round(Math.sin(j/h*2)*4),42-j,3,1,j%4?'#8a6a4c':'#5e4434')}for(let y=0;y<9;y++)px(c,2+y,34+y,62-y*2,1,y%3==2?'#4a2f2c':'#7a5138');px(c,33,4,2,32,'#5e4434');px(c,35,6,13,9,'#b8a98c');px(c,35,15,8,4,'#978a72')}),
+ kaplica:mkL(68,58,c=>{stone(c,4,22,14,36);stone(c,18,34,30,24);stone(c,48,14,14,44);px(c,28,42,11,16,'#2a1c28');px(c,30,40,7,2,'#2a1c28');px(c,52,24,6,10,'#2a1c28');px(c,54,24,1,10,'#c98f3e');px(c,7,18,3,4,'#6b6372');px(c,55,10,5,4,'#6b6372');for(const[x,y]of[[5,30],[20,36],[50,40]])px(c,x,y,4,10,'#7a4a6c')}),
+ odlewnia:mkL(68,58,c=>{stone(c,3,24,62,34);for(let y=0;y<11;y++)px(c,4+y,23-y,60-y*2,1,y%4==3?'#33212a':'#5b3c37');stone(c,46,2,11,18);px(c,20,34,24,24,'#1b1220');px(c,23,38,18,20,'#a83e28');px(c,25,42,14,16,'#e0742f');px(c,28,47,8,11,'#ffd75e');px(c,8,34,7,8,'#2a1c28');px(c,52,48,9,3,'#3a3850');px(c,54,51,5,7,'#3a3850')}),
+ wieza:mkL(52,88,c=>{stone(c,6,34,38,54);px(c,18,66,14,22,'#1b1220');stone(c,6,8,7,26);stone(c,37,8,7,26);for(let y=0;y<9;y++)px(c,3+y*2,8-y,44-y*4,1,'#5b3c37');px(c,13,9,24,2,'#4a2f2c');px(c,24,11,2,6,'#a87a48')})}})();
+const CREATURE=(()=>{const o=mk(60,64),c=o.getContext('2d'); // pęknięty dzwon na szkielecie wyschniętej rzeki
+ for(let i=0;i<9;i++){const y=30+i*3.6,k=15-i*1.5;px(c,29,y,3,4,'#e6dcc0');for(let j=2;j<k;j++){px(c,29-j,y+j*.35,1,2,'#cfc3a8');px(c,31+j,y+j*.35,1,2,'#a99c84')}}
+ for(let i=0;i<17;i++){px(c,15-i*.8,25+i*1.1,3,3,'#b8a98c');px(c,43+i*.8,25+i*1.1,3,3,'#978a72')}for(const x of[0,4,54,58])px(c,x,42,1,7,'#e6dcc0');
+ for(let y=0;y<27;y++){const k=y<5?6+y*1.6:y<19?14+(y-5)*.35:19+(y-19)*.8;px(c,30-k,y+4,k*2,1,'#8a5a2c');px(c,30-k*.55,y+4,k*1.1,1,'#c98f3e');px(c,30-k*.4,y+4,k*.25,1,'#f0cf7a')}
+ px(c,27,0,7,5,'#6b4430');px(c,8,29,44,2,'#6b4430');px(c,12,21,36,1,'#6b4430');
+ [[36,5],[34,8],[37,11],[34,14],[38,17],[36,20],[39,23],[37,26]].forEach(([x,y])=>px(c,x,y,3,4,'#1b1220'));
+ px(c,19,15,8,5,'#1b1220');px(c,40,15,6,5,'#1b1220');px(c,22,16,3,3,'#ff8a3c');px(c,42,16,2,3,'#ff8a3c');
+ return variants(outline(o))})();
+
+let rings=[],forge=null,river=false,boss2Dead=false,loading=false;
+const FORGEP={x:71*T,y:86*T+12},forgeMobs=()=>en.filter(e=>e.fire==30).length;
+function syncGates(){shut(GATE2,stage<12);shut(GATE3,stage<16||!!boss&&boss.k2)}
+function wave(){forge.n++;const list=[['popielec','popielec','iglak'],['popielec','iglak','popielec','iglak'],['popielec','popielec','popielec','popielec','iglak']][forge.n-1];
+ list.forEach((k,i)=>{const a=i/list.length*6.28+forge.n;let x=66*T+Math.cos(a)*92,y=88*T+Math.sin(a)*46,q=0;while(blocked(x,y,6,4)&&q++<200){x=66*T+(Math.random()-.5)*190;y=88*T+(Math.random()-.5)*90}burst(x,y,14,['#e0742f','#75686e'],1.6);en.push({k,x,y,hx:x,hy:y,vx:0,vy:0,d:1,hp:HPK[k],fl:0,kb:0,t:0,fire:30})});sfx('root');say(`Fala ${forge.n} z 3. Pilnuj pieca!`)}
+function stepAct2(){
+ for(const r of rings){r.r+=1.7;if(Math.abs(Math.hypot(P.x-r.x,(P.y-r.y)*1.25)-r.r)<5)hurt(r)}rings=rings.filter(r=>r.r<150);
+ if(state!='play'||P.hp<=0||endT)return;
+ if(stage==13){const s=SHARDS.find(s=>!s.got&&dist(s,P)<16);if(s){if(en.some(e=>e.fire==20+s.i)){if(!toastT)say('Najpierw pokonaj strażników odłamka')}else{s.got=true;home={x:s.x,y:s.y};P.hp=maxHp();coins+=10;sfx('light');burst(s.x,s.y-6,40,['#f0bd4e','#fff3d8'],2,-.03);const n=SHARDS.filter(s=>s.got).length;save();scene([...STORY['odl'+s.k],[N,n<3?`Masz ${n} z 3 odłamków serca dzwonu.`:'Trzy kawałki brązu ciągną do siebie w torbie i cicho brzęczą.']],()=>{if(n==3)advance(14)})}}}
+ if(stage==15&&forge&&!forgeMobs()){if(forge.n<3)wave();else{forge=null;home={x:FORGEP.x,y:FORGEP.y+8};scene(STORY.serce,()=>advance(16))}}
+ if(stage==16&&!boss&&!boss2Dead&&P.y>98*T){const[x,y]=PL.wieza;boss={k:'boss',k2:true,x:x*T,y:y*T,vx:0,vy:0,z:8,d:-1,hp:46,max:46,fl:0,t:-40,m:'wait',n:0};shut(GATE3,true);$('boss').textContent='SUSZYCA, KTÓRA WYPIŁA RZEKĘ';$('boss').hidden=false;sfx('gate');sfx('roar',boss.x)}}
+function toll(x,y){rings.push({x,y,r:14});sfx('bell',x);shake=6}
+function stepSuszyca(){const b=boss,rage=b.hp<23,D=dist(b,P)||1,[ax,ay]=PL.wieza;b.t++;if(b.fl)b.fl--;b.z=8+Math.sin(tick/18)*3;if(b.t<0)return;
+ if(b.m!='rush')b.d=P.x>b.x?1:-1;
+ if(b.m=='wait'){b.x+=(P.x-b.x)/D*(D>45?(rage?.75:.5):0);b.y+=(P.y-b.y)/D*(D>45?(rage?.75:.5):0);if(b.t>(rage?50:80)){b.m=['toll','rush','fan'][b.n++%3];b.t=0}}
+ else if(b.m=='toll'){if(b.t==30||rage&&b.t==62)toll(b.x,b.y);if(b.t>(rage?95:70)){b.m='wait';b.t=0}}
+ else if(b.m=='rush'){if(b.t==1){b.a=Math.atan2(P.y-b.y,P.x-b.x);sfx('leap',b.x)}if(b.t<34)b.a=Math.atan2(P.y-b.y,P.x-b.x);if(b.t>=40&&b.t<68){b.x+=Math.cos(b.a)*4;b.y+=Math.sin(b.a)*4;if(b.t%2)burst(b.x,b.y,2,['#cfc3a8','#a88a5c'],1.4)}if(b.t==68){sfx('stomp',b.x);shake=8}if(b.t>90){b.m='wait';b.t=0}}
+ else if(b.m=='fan'){for(const q of rage?[24,42,60]:[26,50])if(b.t==q){const a=Math.atan2(P.y-b.y,P.x-b.x);for(let i=-3;i<=3;i++)spore(b.x,b.y-4,a+i*.24+(q%4?.12:0),1.6);sfx('spore',b.x)}if(b.t>80){b.m='wait';b.t=0}}
+ const ex=(b.x-ax*T)/(9*T),ey=(b.y-ay*T)/(5.4*T),l=Math.hypot(ex,ey);if(l>1){b.x=ax*T+ex/l*9*T;b.y=ay*T+ey/l*5.4*T}
+ if(rage&&!b.help){b.help=true;for(const s of[-1,1]){const x=ax*T+s*60,y=ay*T;en.push({k:'popielec',x,y,hx:x,hy:y,vx:0,vy:0,d:1,hp:HPK.popielec,fl:0,kb:0,t:0,fire:31})}}
+ if(D<18)hurt(b)}
+function southDraw(add,L,cx,cy){
+ for(const s of LAND){const im=LM[s.k];if(!im)continue;const X=s.x*T-cx+(s.w*T-im.width>>1),Y=(s.y+1)*T-cy-im.height+1;if(X<-90||X>W+20||Y<-100||Y>H+10)continue;add((s.y+1)*T-1,()=>{const hid=P.y<(s.y+1)*T&&P.y>(s.y+1)*T-im.height&&Math.abs(P.x-(s.x+s.w/2)*T)<im.width/2;if(hid)g.globalAlpha=.5;g.drawImage(im,X,Y);g.globalAlpha=1;
+   if(s.k=='wieza'&&!boss&&!boss2Dead)px(g,X+22,Y+18,8,8,'#1b1220')});if(s.k=='odlewnia')L.push([X+33,Y+46,forge?80:44]);if(s.k=='lodz')L.push([X+16,Y+32,36])}
+ if(stage==13)for(const s of SHARDS)if(!s.got)add(s.y,()=>{const x=Math.round(s.x-cx),y=Math.round(s.y-cy)-7+Math.round(Math.sin(tick/15)*2);shadow(x,y+8,5);px(g,x-5,y-4,10,9,'#120c1c');px(g,x-4,y-3,8,7,'#c98f3e');px(g,x-4,y-3,3,4,'#f0cf7a');px(g,x+1,y+1,3,3,'#6b4430');L.push([x,y,30])});
+ for(const r of rings)for(let i=0;i<70;i++){const a=i/70*6.283;px(g,r.x+Math.cos(a)*r.r-cx,r.y+Math.sin(a)*r.r/1.25-cy,2,2,i%3?'#f0bd4e':'#fff3d8')}
+ if(boss&&boss.k2&&boss.hp>0){const b=boss,x=Math.round(b.x-cx),y=Math.round(b.y-cy);shadow(x,y,17);if(b.m=='rush'&&b.t<40&&b.t>0)for(let i=16;i<110;i+=6)px(g,x+Math.cos(b.a)*i,y+Math.sin(b.a)*i,3,2,'#ff8a3c');
+  add(b.y,()=>g.drawImage(CREATURE[(b.d>0?0:1)+(b.fl?2:0)],x-31+(b.m=='toll'&&b.t<30?(tick&2)-1:0),y-62-Math.round(b.z)));L.push([x,y-34,60])}}
+
+const RA='Radka',WI='Młynarz Wit',SU='Suszyca';
+Object.assign(FACE,{[RA]:()=>LOOK[5][0][0],[WI]:()=>LOOK[6][0][0],[SU]:()=>CREATURE[0]});
+Object.assign(STORY,{
+ poLasce:[[N,'Nasienie wchodzi w pustą dziuplę jak klucz w zamek. Dwa bicia zmieniają się w jedno.'],[KO,'Ciepłe. Ktoś o nie dbał.'],[R,'Dbał. Źle zrobił i dbał. Jedno i drugie.'],[KO,'Susza też nie przyszła sama. Przyszła z południa. Dzwoniła.'],[R,'Dzwoniła?'],[KO,'Zapytaj starego. On słyszał.']],
+ poSmierci:[[N,'Kapelusz spada w trawę. Drugie bicie urywa się w pół uderzenia.'],[N,'W ciszy, która po nim zostaje, słychać coś jeszcze. Daleki, pęknięty dźwięk. Z południa.'],[R,'Dzwon? Tam od lat nikt nie mieszka.'],[N,'Nasienie w torbie stygnie. Dźwięk powtarza się trzy razy i milknie.'],[R,'Miłosz będzie wiedział. On zawsze wie więcej, niż mówi.']],
+ suchy1:[['Dziad Miłosz','Wróciłeś. Więc już po wszystkim.'],[R,'Nie. Skąd wzięła się tamta susza?'],['Dziad Miłosz','Z nieba. Skąd się biorą susze.'],[R,'Miłosz.'],['Dziad Miłosz','Z południa wiał wiatr, a w wietrze bił dzwon. Trzy uderzenia i chmury skręcały w bok. Rzeka znikła w jedno lato.'],['Dziad Miłosz','Wszyscy słyszeli. Umówiliśmy się, że to wiatr. Dobrawa zna o tym piosenkę, tylko nie śpiewa jej przy ludziach.']],
+ suchy2:[['Dobrawa','Tę o dzwonie? Babka zabroniła. Kto ją nucił, temu mleko kwaśniało.'],['Dobrawa','Jest w niej ludwisarz z Wrzosowiska, który odlał dzwon na powódź. Dzwon miał dobry słuch i wielkie pragnienie.'],[R,'I co było dalej?'],['Dobrawa','Dalej babka płakała. Zwrotki nie dokończyła nigdy.'],['Dobrawa','Stara droga idzie od wschodniego ogniska na południe. Zarosła korzeniami, ale teraz powinny cię przepuścić.']],
+ radka1:[[RA,'Stój! Kto idzie?'],[R,'Skoro stoję, to nikt.'],[RA,'Dowcipny. Znaczy żywy. Popielce nie żartują.'],[R,'Rdest. Szukam dzwonu.'],[RA,'Radka. Przewoźniczka. Tylko rzekę mi zabrali, więc przewożę piasek z miejsca na miejsce.'],[RA,'Dzwon wisi w wieży na południu, a w nim siedzi Suszyca. Wypiła rzekę i dalej jej się chce pić.'],[R,'Jak się zabija coś, co mieszka w dzwonie?'],[RA,'Nie wiem. Ale dzwon bez serca milczy, a jego serce leży w trzech kawałkach. Młyn, wraki i kaplica. Rozbili je jacyś zbóje, dawno temu.'],[RA,'Przynieś kawałki, a powiem ci, co dalej. Możesz tu odpocząć, mój wuj handluje przy ogniu.']],
+ odlmlyn:[[N,'Odłamek tkwi w kole młyńskim, wbity z rozmysłem, jak klin.'],[N,'Na belce ktoś liczył dni bez wody. Kreski kończą się na dwieście jedenastej.'],[R,'Zbóje nie chowają łupów po młynach. Zbóje sprzedają.']],
+ odllodzie:[[N,'Łodzie leżą burta w burtę, tak jak osiadły, gdy zabrakło pod nimi rzeki.'],[N,'Odłamek jest owinięty w dziecięcą chustkę. Na rogu wyszyto literę R.'],[R,'R jak rzeka. Albo wcale nie jak rzeka.']],
+ odlkaplica:[[N,'Pod posadzką kaplicy leży tablica nagrobna. „Hanna, żona ludwisarza. Zabrała ją wielka woda.”'],[N,'Niżej, innym dłutem: „Już nigdy nikogo nie zabierze. Ambroży.”'],[R,'Odlał dzwon przeciw powodzi. Dla niej.']],
+ radka2:[[R,'Twoja chustka. Leżała przy łodziach.'],[RA,'...'],[RA,'Miałam dziewięć lat. Woda zabrała mi matkę, więc ojciec odlał dzwon, który odpędza deszcz. Pierwszej wiosny ludzie całowali go po rękach.'],[RA,'Drugiej wiosny nie było już czego odpędzać. A dzwon dzwonił sam.'],[R,'Nie było żadnych zbójów.'],[RA,'Była dziewczynka z młotkiem. Rozbiłam serce i schowałam kawałki. Ojciec wszedł do wieży, żeby ją uspokoić. Nie wyszedł.'],[RA,'Suszyca umilkła, ale rzeki nie oddała. Żeby skończyć, trzeba serce przelać na nowo. Odlewnia stoi na wschodzie. Piec obudzi wszystko w okolicy.'],[R,'To będę miał towarzystwo.']],
+ piec:[[N,'Piec jest zimny od czterdziestu lat. Wystarcza jedna flaszka i jedno westchnienie miecha.'],[N,'Trzy odłamki miękną, łączą się i zaczynają nucić. Z wrzosów odpowiada im warczenie.'],[R,'No proszę. Publiczność. A ja nawet nie umiem kuć.']],
+ serce:[[N,'Ostatni popielec rozsypuje się na progu. W formie stygnie serce dzwonu, całe, bez jednej rysy.'],[N,'Od spodu wytopił się napis, którego nikt nie rył. „Radko, przepraszam.”'],[R,'Powiem jej. Najpierw wieża.']],
+ suszyca:[[SU,'Pić.'],[R,'Wypiłaś rzekę.'],[SU,'Prosił, żebym piła. Nie powiedział, kiedy przestać.']],
+ suszgniew:[[SU,'Masz w torbie serce. Moje serce. Oddaj, to zadzwonię po deszcz. Albo po resztę świata.']],
+ wybor2:[[N,'Dzwon uderza o ziemię. Pęknięcie biegnie teraz od korony po krawędź, a w środku chlupocze cała rzeka.'],[SU,'Skończ albo naucz.'],[R,'Jeśli go rozbiję, woda wróci od razu, dzika, jak dawniej. Jeśli włożę serce i uderzę ostatni raz, zaśnie i odda ją powoli. Ale ktoś będzie musiał przy niej czuwać.']],
+ rzekaDzika:[[N,'Jeden cios. Dzwon pęka jak skorupka i rzeka przypomina sobie drogę.'],[N,'Do wieczora Wrzosowisko jest jeziorem. Łodzie podnoszą się jedna po drugiej i skrzypią ze zdumienia.'],[RA,'Zaleje co drugą wiosnę. Tak jak kiedyś.'],[R,'Dasz sobie radę?'],[RA,'Jestem przewoźniczką. Nareszcie mam co robić.']],
+ rzekaCicha:[[N,'Serce wchodzi na swoje miejsce. Jedno uderzenie, niskie i całe. Suszyca zamyka oczy.'],[N,'Z krawędzi dzwonu spada kropla. Potem druga. Do rana przez Wrzosowisko płynie strumień.'],[RA,'Zostanę w wieży. Raz w roku trzeba będzie zadzwonić, żeby spała i oddawała dalej.'],[R,'Czterdzieści lat przed nią uciekałaś.'],[RA,'I popatrz, dokąd dobiegłam. Tata zostawił mi krzesło.']],
+ finLaska:[[N,'W Olszynach woda wraca do starego koryta, a nasienie zostaje w gaju, tam gdzie jego miejsce.'],[N,'Miłosz co wieczór dokłada do ognisk. Czasem ktoś dużo wyższy podaje mu gałąź zza drzew.'],['Staszek','Rdest! Ten grzyb powiedział mi dzień dobry!'],[R,'A ty co?'],['Staszek','Ja też mu powiedziałem. Tak trzeba, nie?']],
+ finSmierc:[[N,'W Olszynach woda wraca do starego koryta. W gaju nikt jej nie pilnuje i nikt za nią nie dziękuje.'],[N,'Miłosz zakopał ostygłe nasienie przy studni. Podlewa je codziennie, choć nic nie rośnie.'],['Staszek','Dziadek mówi, że wykiełkuje. Kiedy?'],[R,'Może za czterdzieści lat.'],[N,'Wiosną Staszek znajduje w tym miejscu mały, czerwony kapelusz. Nie mówi nikomu.']],
+ fin:[[N,'Rdest odchodzi o świcie, zanim ktoś zdąży zrobić z tego uroczystość.'],[R,'Trzy ognie, trzy odłamki i ani jednego potwora, który zacząłby pierwszy.'],[N,'Koniec.']]});
+CHAP.push('Rozdział 7: Suchy wiatr','Rozdział 7: Suchy wiatr','Rozdział 8: Stara droga','Rozdział 9: Serce dzwonu','Rozdział 10: Przewoźniczka','Rozdział 11: Odlewnia','Rozdział 12: Suszyca');
+TASK.push('Zapytaj Miłosza o dawną suszę','Zapytaj Dobrawę o piosenkę','Idź starą drogą na południe i znajdź Radkę','Zbierz odłamki serca dzwonu','Wróć z odłamkami do Radki','Rozpal piec w odlewni','Wejdź do wieży Suszycy');
+SIDE.wit={f:6,need:7,t:'Pokonaj 7 popielców dla młynarza Wita',ask:[[WI,'Popielce śpią mi w młynie, w mące. Znaczy w tym, co było mąką.'],[WI,'Przegoń siedem. Odkładałem monety na nowe skrzydła, ale bez wiatru i tak na nic.']],end:[[WI,'Cicho! Pierwszy raz słyszę, jak skrzypi podłoga. Bierz, należy się.']],pay(){coins+=35;pots.tarnina++;pots.napar++},gain:'35 monet, sok z tarniny i napar'};
+function act2Talk(){
+ if(stage==10)scene(STORY.suchy1,()=>advance(11));else if(stage==11)scene(STORY.suchy2,()=>{advance(12);say('Stara droga na południe jest otwarta')});
+ else if(stage==12)scene(STORY.radka1,()=>{home={x:P.x,y:P.y};advance(13)});else if(stage==14)scene(STORY.radka2,()=>{home={x:P.x,y:P.y};P.hp=maxHp();advance(15)});
+ else if(stage==15&&!forge)scene(STORY.piec,()=>{forge={n:0};home={x:FORGEP.x,y:FORGEP.y+8};wave()})}
+function boss1Over(){bossDead=true;boss=null;spikes=[];shots=[];$('boss').hidden=true;setGate(false);P.hp=maxHp();stage=10;save()}
+function fellBoss(e){shake=30;spikes=[];shots=[];if(e.k2){boss2Dead=true;end(true)}else{boss1Over();scene(STORY.poSmierci)}}
+function verdict2(b){const over=r=>()=>{river=r;b.hp=0;boss2Dead=true;rings=[];en=en.filter(e=>e.fire!=31);sfx(r?'boom':'bell',b.x);sfx('light');burst(b.x,b.y-20,150,r?['#5fb3a4','#8fd0bf','#c98f3e']:['#f0bd4e','#fff3d8','#8fd0bf'],3.4,r?.08:-.03);end(true)};rings=[];scene(STORY.wybor2,null,[['Rozbij dzwon',over(true)],['Uderz ostatni raz',over(false)]])}
+
+// --- zapis gry w przeglądarce
+const SAVE='rdest-zapis';
+function save(){try{localStorage.setItem(SAVE,JSON.stringify({v:1,stage,coins,weapon,owned:[...owned],armor,armors:[...armors],helper,helpers:[...helpers],pots,side,mercy,home,fires:FIRES.map(f=>f.lit),shards:SHARDS.map(s=>s.got)}))}catch{}}
+function readSave(){try{const d=JSON.parse(localStorage.getItem(SAVE));return d&&d.v==1&&d.stage>0&&WEAPONS[d.weapon]&&ARMORS[d.armor]?d:null}catch{return null}}
+function applySave(){const d=readSave();if(!d)return false;({stage,coins,weapon,armor,helper,mercy,home}=d);owned=new Set(d.owned);armors=new Set(d.armors);helpers=new Set(d.helpers);Object.assign(pots,d.pots);for(const k in side)if(d.side[k])side[k]=d.side[k];
+ FIRES.forEach((f,i)=>f.lit=d.fires[i]);SHARDS.forEach((s,i)=>s.got=d.shards[i]);bossDead=stage>9;en=en.filter(e=>!(FIRES[e.fire]?.lit)&&!(SHARDS[e.fire-20]?.got));
+ if(stage==5)hideStaszek();if(side.jagna.s==1)dropComb();return true}
+function resetAct2(){SHARDS.forEach(s=>s.got=false);forge=null;rings=[];river=boss2Dead=false}
+const refreshStart=()=>{const s=fresh&&readSave();$('cont').hidden=!s;$('go').textContent=s?'Nowa gra':$('go').textContent;if(s)$('cont').textContent='Kontynuuj: '+CHAP[s.stage].split(':')[0].toLowerCase()};
+$('cont').onclick=()=>{loading=true;$('go').onclick()};
+
+/* ---------- LUŹNE ROZMOWY ---------- */
+const CHAT=[
+ [[['Jagna','Prowadzę wieś od dwunastu lat. Najtrudniejsze są zebrania.'],[R,'Trudniejsze niż potwory?'],['Jagna','Potwór przynajmniej nie zgłasza wolnych wniosków.']],
+  [['Jagna','Masz zniżkę na nocleg.'],[R,'Ile?'],['Jagna','Cały nocleg. Śpisz na dworze.']],
+  [['Jagna','Ładna broda. Sama rośnie?'],[R,'Nie, zatrudniam ludzi.']],
+  [['Jagna','Ogłosiłam konkurs na nazwę dla bagna. Wygrało „Bagno”.'],[R,'Ile było zgłoszeń?'],['Jagna','Jedno. Moje.']]],
+ [[['Dziad Miłosz','Za moich czasów błoto było lepsze.'],[R,'Czym lepsze?'],['Dziad Miłosz','Trzymało się na miejscu. Nie biegało za człowiekiem.']],
+  [['Dziad Miłosz','Jak dożyć mojego wieku? Codziennie wstawać. Jak raz nie wstaniesz, to koniec.']],
+  [['Dziad Miłosz','Zgubiłem zęby.'],[R,'W walce?'],['Dziad Miłosz','W zupie. Potem w drugiej zupie znalazłem, ale nie moje.']],
+  [['Dziad Miłosz','Co mówiłeś?'],[R,'Nic.'],['Dziad Miłosz','To mów głośniej.']]],
+ [[['Dobrawa','Napisałam o tobie balladę. Ma czterdzieści zwrotek.'],[R,'I o czym są?'],['Dobrawa','Trzydzieści dziewięć o kapeluszu.']],
+  [['Dobrawa','Znam trzy smutne pieśni i jedną wesołą.'],[R,'To poproszę wesołą.'],['Dobrawa','Wesoła jest o pogrzebie. Ale z ciastem.']],
+  [['Dobrawa','Co rymuje się z „Rdest”?'],[R,'Nic. Sprawdzałem.'],['Dobrawa','„Protest”. To nam się układa piękna historia.']]],
+ [[['Staszek','Dlaczego błotniak nie myje rąk?'],[R,'Nie wiem.'],['Staszek','Bo by mu odpadły!']],
+  [['Staszek','Mój kij ma imię.'],[R,'Jakie?'],['Staszek','Drugi Kij. Pierwszy się obraził.']],
+  [['Staszek','A co jest silniejsze, ty czy trzy kaczki?'],[R,'Zależy, jakie kaczki.'],['Staszek','Wiedziałem. Boisz się kaczek.']],
+  [['Staszek','Ile masz lat? Sto?'],[R,'Trzydzieści osiem.'],['Staszek','No, mówię przecież. Sto.']]],
+ [[['Zbyszko','Złowiłem wczoraj rybę, o taką!'],[R,'Przecież pokazujesz palcami.'],['Zbyszko','Bo ręce mam zmęczone. Od ciągnięcia.']],
+  [['Zbyszko','Chodzę w jednym bucie. Drugi zeżarły błotniaki.'],[R,'Nie wygodniej boso?'],['Zbyszko','Wtedy brakowałoby mi dwóch.']],
+  [['Zbyszko','Studnia nie, bagno nie, las nie. To gdzie mam łowić?'],[R,'W stawie za tobą.'],['Zbyszko','O. Jak długo on tam stoi?']]],
+ [[[RA,'Przewóz na drugi brzeg, trzy monety.'],[R,'Tu nie ma rzeki.'],[RA,'Dlatego taniej. I nie buja.']],
+  [[RA,'Mam najszybszą łódź na całym Wrzosowisku.'],[R,'Ona jest twoim dachem.'],[RA,'I nikt jej jeszcze nie wyprzedził.']],
+  [[RA,'Popiół w herbacie, popiół w butach, popiół w popiele.'],[R,'Popiół w popiele to chyba normalne.'],[RA,'Przyjezdny, a już się wymądrza.']]],
+ [[[WI,'Jak idzie interes? Stoi. Skrzydła też stoją. Ja siedzę, dla odmiany.']],
+  [[WI,'Ostatni worek mąki sprzedałem ślimakowi.'],[R,'Zapłacił?'],[WI,'Powiedział, że zaraz wraca. Dwa lata temu.']],
+  [[WI,'Wiesz, co jest najgorsze w wiatraku bez wiatru?'],[R,'Brak mąki?'],[WI,'Że robi się z niego bardzo wysoka szopa.']]]];
+const HELLO={bron:['Ostre leży po lewej, ostrzejsze po prawej. Palce liczymy przy wyjściu.','Zwrotów nie przyjmuję. Szczególnie tych rzuconych.','Topór lekko używany. Drzewo nie narzekało.'],
+ ziola:['Pij powoli. I nie pytaj, co tam pływa.','To zielone to mięta. To drugie zielone też nazwijmy miętą.','Skutki uboczne? Głównie życie.'],
+ alchemia:['Brwi odrosną. Mikstury są pewne!','Wybuchło tylko dwa razy. Dzisiaj.','Nie wąchaj. Nie tego. Tego też nie.'],
+ zbroje:['Mierzę raz, kuję dwa razy, przepraszam trzy.','Pancerz nie pogrubia. To kolacja.','Jak będzie uwierać, to znaczy, że żyjesz.'],
+ najem:['Idzie z tobą jeden naraz. Razem się kłócą o prowiant.','Łatka pracuje za kiełbasę. Tur też.','Pomocnicy sprawdzeni. Prawie wszyscy wrócili.'],
+ kramarz:['W lesie drożej nie będzie. Bo nikogo więcej tu nie ma.','Koń? Jaki koń? Wóz sam tu się stoczył.','Promocja! Płacisz tyle samo, ale z uśmiechem.'],
+ sucha:['Klientów mało, za to każdy wdzięczny.','Jesteś dziś pierwszy. W tym roku też.','Piasek gratis. Bierz, ile chcesz. Proszę, bierz.']};
+const chatIx={};
+const turn=(k,l)=>l[(chatIx[k]=(chatIx[k]??-1)+1)%l.length];
+function chatNear(){if(state!='play'||P.hp<=0||endT||boss||(stage==5&&guards()))return null;const f=folkList.filter(f=>dist(f,P)<30).sort((a,b)=>dist(a,P)-dist(b,P))[0];return f?{l:'E: pogadaj ('+TALK[f.i][0]+')',go:()=>scene(turn(f.i,CHAT[f.i]))}:null}
 
 /* ---------- STAN ---------- */
 let state='title',P,en=[],shots=[],parts=[],items=[],spikes=[],boss=null,camX=0,camY=0,tick=0,shake=0,stop=0,endT=0,home,toastT=0,bossDead=false;
 const say=t=>{$('toast').textContent=t;$('toast').hidden=false;toastT=170};
 function spawn(){coins=0;owned=new Set(['wlocznia']);weapon='wlocznia';resetFolk();resetGear();resetStory();home={x:14*T+8,y:49*T+8};bossDead=false;FIRES.forEach(f=>f.lit=false);setGate(true);en=[];items=[];
- const add=(k,cx,cy,fire=-1)=>{let x=cx*T+8,y=cy*T+8,g=0;while(k=='mud'&&blocked(x,y,6,4)&&g++<60){x=cx*T+8+(rnd()-.5)*g*4;y=cy*T+8+(rnd()-.5)*g*4}en.push({k,x,y,hx:x,hy:y,vx:0,vy:0,d:1,hp:k=='mud'?3:2,fl:0,kb:0,t:rnd()*200|0,fire})};
+ const add=(k,cx,cy,fire=-1)=>{let x=cx*T+8,y=cy*T+8,g=0;while(k!='wisp'&&blocked(x,y,6,4)&&g++<60){x=cx*T+8+(rnd()-.5)*g*4;y=cy*T+8+(rnd()-.5)*g*4}en.push({k,x,y,hx:x,hy:y,vx:0,vy:0,d:1,hp:HPK[k],fl:0,kb:0,t:rnd()*200|0,fire})};
  seed=77;FIRES.forEach((f,i)=>{const[x,y]=PL[f.name];add('mud',x-4,y+1,i);add('mud',x+4,y+2,i);add('wisp',x+2,y-3,i);if(i)add('wisp',x-3,y+3,i)});
  // błąkają się po drogach, z dala od wsi
- roads.forEach(([x,y],i)=>{if(i%13==6&&Math.hypot(x-14,y-48)>20&&y>21&&!FIRES.some(f=>Math.hypot(f.x/T-x,f.y/T-y)<7))add(i%2?'mud':'wisp',x,y)});
+ roads.forEach(([x,y],i)=>{if(i%13==6&&Math.hypot(x-14,y-48)>20&&y>21&&!FIRES.some(f=>Math.hypot(f.x/T-x,f.y/T-y)<7)){if(y<57)add(i%2?'mud':'wisp',x,y);else if(y>63&&y<92&&Math.hypot(x-64,y-69)>10&&Math.hypot(x-66,y-87)>8)add(i%2?'popielec':'iglak',x,y)}});
+ SHARDS.forEach((s,i)=>{const[x,y]=PL[s.k];add('popielec',x-4,y+2,20+i);add('iglak',x+3,y+3,20+i);add('popielec',x+2,y-2,20+i);if(i)add('iglak',x-3,y-2,20+i)});
  [['hp',22,48],['fl',36,37],['hp',60,27],['fl',39,40],['hp',12,24],['fl',67,50],['hp',40,16]].forEach(([k,x,y])=>{let g=0;while(solid(at(x,y))&&g++<20)x++;items.push({k,x:x*T+8,y:y*T+8})})}
-function revive(){clearFx();P={x:home.x,y:home.y,vx:0,vy:0,d:2,a:Math.PI/2,hp:maxHp(),fl:3,inv:60,atk:0,combo:0,dash:0,cd:0,run:0};shots=[];spikes=[];parts=[];boss=null;endT=shake=stop=0;$('boss').hidden=true;
- en.forEach(e=>{e.x=e.hx;e.y=e.hy;e.kb=0});if(FIRES.every(f=>f.lit))setGate(false);for(const k in hit)hit[k]=0;camX=clampX(P.x-W/2);camY=clampY(P.y-H/2)}
+function revive(){clearFx();forge=null;rings=[];en=en.filter(e=>e.fire<30);P={x:home.x,y:home.y,vx:0,vy:0,d:2,a:Math.PI/2,hp:maxHp(),fl:3,inv:60,atk:0,combo:0,dash:0,cd:0,run:0};shots=[];spikes=[];parts=[];boss=null;endT=shake=stop=0;$('boss').hidden=true;
+ en.forEach(e=>{e.x=e.hx;e.y=e.hy;e.kb=0});if(FIRES.every(f=>f.lit))setGate(false);syncGates();for(const k in hit)hit[k]=0;camX=clampX(P.x-W/2);camY=clampY(P.y-H/2)}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),clampX=x=>clamp(x,0,LWX-W),clampY=y=>clamp(y,0,LHY-H);
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),adiff=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
 function burst(x,y,n,cols,s=2,grav=.05){while(n--)parts.push({x,y,vx:(Math.random()-.5)*s*2,vy:(Math.random()-.6)*s*2,l:15+Math.random()*25,c:cols[Math.random()*cols.length|0],g:grav,s:Math.random()<.3?2:1})}
@@ -583,7 +754,7 @@ const targets=()=>(boss&&boss.hp>0&&boss.z<14?[...en,boss]:en).filter(e=>e.hp>0)
 function strike(e,n,a){e.hp-=n;if(e.k=='boss'&&e.hp<=0&&!e.fate){verdict();return}e.fl=8;stop=n>1?5:3;shake=Math.max(shake,3);sfx(e.k=='wisp'?'wisp':'hit',e.x);if(e.k!='boss'){e.vx=Math.cos(a)*2.8;e.vy=Math.sin(a)*2.8;e.kb=11}
  burst(e.x,e.y-8,8,e.k=='wisp'?['#8dfff0','#fff']:['#7b8d4a','#4d5a35','#eee6c8']);
  if(e.hp<=0){if(e.k!='boss')counted(e);sfx(e.k=='boss'?'roar':e.k=='wisp'?'wispdie':'die',e.x);burst(e.x,e.y-10,e.k=='boss'?120:22,e.k=='boss'?['#ad3355','#f3dfb5','#7dffc0']:e.k=='wisp'?['#8dfff0','#46a898']:['#7b8d4a','#303a2b'],e.k=='boss'?4:2);
-  if(e.k=='boss'){shake=30;spikes=[];shots=[];bossDead=true;end(true)}else{const n=2+(Math.random()<.5?1:0);for(let i=0;i<n;i++)items.push({x:e.x+(i-1)*7,y:e.y+(i&1)*4,k:'c'})}
+  if(e.k=='boss'){fellBoss(e)}else{const n=2+(Math.random()<.5?1:0);for(let i=0;i<n;i++)items.push({x:e.x+(i-1)*7,y:e.y+(i&1)*4,k:'c'})}
   if(e.k!='boss'&&Math.random()<.35&&!solid(cell(e.x,e.y)))items.push({x:e.x,y:e.y,k:Math.random()<.5?'hp':'fl'})}}
 function boom(s){s.dead=1;shake=7;sfx('boom',s.x);burst(s.x,s.y-3,45,['#ffeec4','#f0bd4e','#e0742f','#a83e28'],3,-.02);for(const e of targets())if(dist(e,s)<(e.k=='boss'?42:30))strike(e,3,Math.atan2(e.y-s.y,e.x-s.x))}
 const spore=(x,y,a,v)=>shots.push({k:'sp',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:130});
@@ -608,7 +779,7 @@ function step(){
  if(alive&&hit.atk&&!P.atk&&!P.dash){hit.atk=0;if(mouse.atk||mouse.tap)face(mouse.tap||mouse);mouse.tap=null;P.atk=wp().t;P.combo=weapon=='wlocznia'?P.combo^1:0;P.hits=new Set();sfx('swing')}
  if(alive&&hit.fire&&P.fl>0&&!P.atk){hit.fire=0;P.fl--;const m=mouse.fire;mouse.fire=false;if(m)face(m);let a=P.a,r=m?Math.min(130,Math.hypot(m.x+camX-P.x,m.y+camY-P.y)):78;const t=!m&&targets().filter(e=>dist(e,P)<130&&adiff(Math.atan2(e.y-P.y,e.x-P.x),P.a)<.9).sort((p,q)=>dist(p,P)-dist(q,P))[0];if(t){a=Math.atan2(t.y-P.y,t.x-P.x);r=dist(t,P)}
   shots.push({k:'fl',x:P.x,y:P.y,vx:Math.cos(a)*r/28,vy:Math.sin(a)*r/28,l:28});sfx('throw')}
- move(P,4,3);P.run+=Math.hypot(P.vx,P.vy)*.1;ambience();stepFolk();stepGear();stepStory();
+ move(P,4,3);P.run+=Math.hypot(P.vx,P.vy)*.1;ambience();stepFolk();stepGear();stepStory();stepAct2();
  if(P.atk){P.atk--;const w=wp();if(P.atk<w.t*.8&&P.atk>w.t*.3){
   for(const e of targets()){const big=e.k=='boss'?16:0,a=Math.atan2(e.y-P.y,e.x-P.x),D=dist(e,P);if(!P.hits.has(e)&&D<w.r+big&&(D<12+big||adiff(a,P.a)<(P.combo?.75:w.arc))){P.hits.add(e);strike(e,w.d+(fx.tarnina?1:0),a)}}
   for(const s of shots)if(s.k=='sp'&&dist(s,P)<w.r&&adiff(Math.atan2(s.y-P.y,s.x-P.x),P.a)<1){s.dead=1;burst(s.x,s.y,6,['#7dffc0'])}}}
@@ -616,21 +787,21 @@ function step(){
  for(const f of FIRES)if(!f.lit&&alive&&dist(f,P)<30){
   if(en.some(e=>e.fire==f.i)){if(!toastT)say('Najpierw pokonaj straż ogniska')}
   else if(litN()>=allowed()){if(!toastT)say('Ogień nie chce się zająć. '+objective())}
-  else{f.lit=true;home={x:f.x,y:f.y+18};P.hp=maxHp();coins+=10;P.fl=Math.max(P.fl,3);shake=6;sfx('light',f.x);burst(f.x,f.y-14,50,['#ffeec4','#f0bd4e','#e0742f'],2,-.04);
+  else{f.lit=true;home={x:f.x,y:f.y+18};save();P.hp=maxHp();coins+=10;P.fl=Math.max(P.fl,3);shake=6;sfx('light',f.x);burst(f.x,f.y-14,50,['#ffeec4','#f0bd4e','#e0742f'],2,-.04);
    const n=FIRES.filter(q=>q.lit).length;if(n==3){setGate(false);sfx('gate');say('Ostatnie ognisko płonie. Znajdujesz 10 monet')}else say(`Ognisko płonie (${n} z 3). Znajdujesz 10 monet`)}}
- if(!boss&&!bossDead&&FIRES.every(f=>f.lit)&&P.y<16*T&&P.x>54*T){setGate(true);const[x,y]=PL.arena;boss={k:'boss',x:x*T+8,y:y*T-24,vx:0,vy:0,z:150,vz:0,d:1,hp:30,max:30,fl:0,t:-50,m:'wait',n:0};$('boss').hidden=false;sfx('roar',boss.x)}
+ if(!boss&&!bossDead&&FIRES.every(f=>f.lit)&&P.y<16*T&&P.x>54*T){setGate(true);const[x,y]=PL.arena;boss={k:'boss',x:x*T+8,y:y*T-24,vx:0,vy:0,z:150,vz:0,d:1,hp:30,max:30,fl:0,t:-50,m:'wait',n:0};$('boss').textContent='KORZENNIK, PAN GRZYBNI';$('boss').hidden=false;sfx('roar',boss.x)}
  // --- potwory
  for(const e of en){e.t++;if(e.fl)e.fl--;const D=dist(e,P);if(D>330)continue;const fly=e.k=='wisp';
   if(e.kb){e.kb--;e.vx*=.88;e.vy*=.88}
   else{const see=D<(fly?105:90)&&alive&&!inVillage(P.x,P.y);let tx=see?P.x:e.hx+Math.sin(e.t/60)*22,ty=see?P.y:e.hy+Math.cos(e.t/47)*14;if(fly&&see){tx+=Math.sin(e.t/16)*26;ty+=Math.cos(e.t/16)*26}
-   const l=Math.hypot(tx-e.x,ty-e.y)||1,v=l<2?0:see?(fly?.85:.72)*(fx.swietliki?.55:1):.35;e.vx=(tx-e.x)/l*v;e.vy=(ty-e.y)/l*v;if(Math.abs(e.vx)>.1)e.d=e.vx>0?1:-1}
+   const l=Math.hypot(tx-e.x,ty-e.y)||1,v=l<2?0:see?(fly?.85:.72)*(fx.swietliki?.55:1):.35;e.vx=(tx-e.x)/l*v;e.vy=(ty-e.y)/l*v;if(Math.abs(e.vx)>.1)e.d=e.vx>0?1:-1;if(MOB2[e.k])special(e,D,alive)}
   for(const q of en)if(q!=e&&dist(e,q)<13){e.vx+=(e.x-q.x)*.02;e.vy+=(e.y-q.y)*.02}
   const ox=e.x,oy=e.y;if(fly){e.x+=e.vx;e.y+=e.vy}else move(e,5,3);if(inVillage(e.x,e.y,6)){e.x=ox;e.y=oy}
   if(e.hp>0&&D<11)hurt(e)}
  for(const e of en)if(e.hp<=0&&e.fire<0)graves.push({e,t:2700});
  en=en.filter(e=>e.hp>0);
  // --- boss
- if(boss&&boss.hp>0){const b=boss,rage=b.hp<15;b.t++;if(b.fl)b.fl--;const air=b.z>0;
+ if(boss&&boss.k2&&boss.hp>0)stepSuszyca();else if(boss&&boss.hp>0){const b=boss,rage=b.hp<15;b.t++;if(b.fl)b.fl--;const air=b.z>0;
   if(air){b.vz-=.2;b.z+=b.vz;b.x+=b.vx;b.y+=b.vy;if(b.z<=0){b.z=b.vz=b.vx=b.vy=0;shake=14;sfx('stomp',b.x);burst(b.x,b.y,26,['#80604a','#549054'],2.5);if(dist(b,P)<30)hurt(b);if(b.m=='jump')for(let i=0;i<8;i++)spore(b.x,b.y,i*.785+.39,1.5)}}
   else if(b.t>0){b.d=P.x>b.x?1:-1;
    if(b.m=='wait'){const l=dist(b,P)||1;b.vx=(P.x-b.x)/l*(rage?.55:.35);b.vy=(P.y-b.y)/l*(rage?.55:.35);if(l>26)move(b,4,3)}
@@ -681,8 +852,8 @@ function draw(){
  g.setTransform(1,0,0,1,0,0);px(g,0,0,W,H,'#18322f');g.translate(sx,sy);g.drawImage(ground,cx,cy,W,H,0,0,W,H);
  const x0=cx/T|0,y0=cy/T|0,L=[],Q=[],add=(y,f)=>Q.push([y,f]);
  for(let y=y0-1;y<=y0+14;y++)for(let x=x0-1;x<=x0+21;x++){const k=at(x,y),X=x*T-cx,Y=y*T-cy,h=(x*73+y*151)&255;
-  if(k==WATER&&h<90&&((tick>>5)+h)%4<2)px(g,X+(h&7)+2,Y+5+(h>>4),4,1,'#3c8d8c');
-  if(k==TREE){const jx=(h&7)-4,jy=(h>>3&3);add(y*T+14+jy,()=>{const near=!title&&Math.abs(x*T+8+jx-P.x)<17&&P.y<y*T+14+jy&&P.y>y*T-22;if(near)g.globalAlpha=.45;g.drawImage(TREES[h%3],X-6+jx,Y-25+jy);g.globalAlpha=1})}
+  if(k==WATER&&y<61&&h<90&&((tick>>5)+h)%4<2)px(g,X+(h&7)+2,Y+5+(h>>4),4,1,'#3c8d8c');
+  if(k==TREE){const jx=(h&7)-4,jy=(h>>3&3);add(y*T+14+jy,()=>{const near=!title&&Math.abs(x*T+8+jx-P.x)<17&&P.y<y*T+14+jy&&P.y>y*T-22;if(near)g.globalAlpha=.45;g.drawImage((y>61?TREES2:TREES)[h%3],X-6+jx,Y-25+jy);g.globalAlpha=1})}
   if(k==WALL)add(y*T+15,()=>{const near=!title&&Math.abs(x*T+8-P.x)<17&&P.y<y*T+15&&P.y>y*T-12;if(near)g.globalAlpha=.45;g.drawImage(WALLS[h%3],X,Y-13);g.globalAlpha=1});
   if(k==GATE)add(y*T+13,()=>{for(let i=0;i<3;i++){const u=X+1+i*5,t=9+((h>>i)&7);px(g,u-1,Y+13-t,5,t+2,'#120c1c');px(g,u,Y+14-t,3,t,'#6d4a3b');px(g,u,Y+14-t,1,t,'#4b3033');px(g,u+(i&1?2:-2),Y+16-t,3,1,'#96694a')}px(g,X+(h&7),Y+6,1,2,'#7dffc0')})}
  huts.forEach(h=>add(h.y-2,()=>{const x=h.x-cx-2,y=h.y-cy-55;if(x>-70&&x<W&&y>-60&&y<H){g.drawImage(HUTS,x,y);L.push([x+18,y+41,24],[x+52,y+41,24])}}));
@@ -693,9 +864,10 @@ function draw(){
  spikes.forEach(s=>{const x=Math.round(s.x-cx),y=Math.round(s.y-cy);if(s.t<0)return;if(s.t<46){const r=9;for(let i=0;i<14;i++){const a=i*.449+tick*.05;px(g,x+Math.cos(a)*r,y+Math.sin(a)*r*.6,2,1,'#7dffc0')}ell(g,x,y,Math.max(1,s.t/6|0),Math.max(1,s.t/10|0),'#1c3b34')}
   else add(s.y,()=>{const h=Math.round(26*Math.min(1,(s.t-45)/4,(78-s.t)/8));for(let i=0;i<h;i++){const w=1+Math.round((h-i)/6);px(g,x-w-1,y-i,w*2+3,1,'#120c1c')}for(let i=0;i<h;i++){const w=1+Math.round((h-i)/6);px(g,x-w,y-i,w*2+1,1,'#96694a');px(g,x-w,y-i,w,1,'#5b3c37')}})});
  en.forEach(e=>{const x=Math.round(e.x-cx),y=Math.round(e.y-cy);if(x<-30||x>W+30||y<-30||y>H+40)return;add(e.y,()=>{
-  if(e.k=='mud'){shadow(x,y,7);g.drawImage(MUDS[e.t>>3&1][(e.d>0?0:1)+(e.fl?2:0)],x-9,y-16)}
+  if(MOB2[e.k])drawMob2(e,x,y);
+  else if(e.k=='mud'){shadow(x,y,7);g.drawImage(MUDS[e.t>>3&1][(e.d>0?0:1)+(e.fl?2:0)],x-9,y-16)}
   else{shadow(x,y,4);const Y=y-9+Math.round(Math.sin(e.t/10)*2),c=e.fl?'#fff':'#46d8c8';for(let i=0;i<4;i++)disc(g,x+Math.sin(e.t/6+i)*2,Y-2-i*3,3-i*.8,i>1?'#2a8f94':c);disc(g,x,Y,5,c);disc(g,x,Y+1,3,'#d8fff2');px(g,x-2,Y-1,1,3,'#123b47');px(g,x+2,Y-1,1,3,'#123b47');L.push([x,Y,30])}})});
- if(boss&&boss.hp>0){const b=boss,x=Math.round(b.x-cx),y=Math.round(b.y-cy);shadow(x,y,Math.max(8,22-b.z/8));add(b.y,()=>{const q=b.z<=0?tick>>4&1:0;g.drawImage(BOSS[(b.d>0?0:1)+(b.fl?2:0)],x-29,y-50-Math.round(b.z)+q,58,54-q)});L.push([x,y-24-b.z,56])}
+ if(boss&&!boss.k2&&boss.hp>0){const b=boss,x=Math.round(b.x-cx),y=Math.round(b.y-cy);shadow(x,y,Math.max(8,22-b.z/8));add(b.y,()=>{const q=b.z<=0?tick>>4&1:0;g.drawImage(BOSS[(b.d>0?0:1)+(b.fl?2:0)],x-29,y-50-Math.round(b.z)+q,58,54-q)});L.push([x,y-24-b.z,56])}
  if(!title&&P.hp>0){const x=P.x-cx,y=P.y-cy;L.push([x,y-8,68+(fx.swietliki?42:0)+Math.sin(tick/9)*2]);add(P.y,()=>{shadow(x|0,y|0,7);if(!P.inv||tick&2||P.inv>62)hero(g,x,y,P)})}
  Q.sort((a,b)=>a[0]-b[0]).forEach(q=>q[1]());
  shots.forEach(s=>{const x=Math.round(s.x-cx),y=Math.round(s.y-cy);if(s.k=='fl'){shadow(x,y,3);flask(g,x-4,y-10-Math.sin(s.l/28*3.14)*22)}else{shadow(x,y+4,3);disc(g,x,y-3,4,'#120c1c');disc(g,x,y-3,3,'#38b880');px(g,x-1,y-5,2,2,'#d8fff2')}L.push([x,y-4,20])});
@@ -713,11 +885,11 @@ function draw(){
 }
 function show(t,s,x,b){$('ttl').textContent=t;$('ttl').style.fontSize=t.length>5?'7.5cqw':'';$('sub').textContent=s;$('txt').textContent=x;$('go').textContent=b;$('ui').hidden=false;$('go').focus()}
 let fresh=true;
-function finish(win){state='title';$('talk').hidden=$('shopbtn').hidden=true;$('stage').classList.remove('play');sfx(win?'win':'lose');$('boss').hidden=$('toast').hidden=true;toastT=0;for(const k in keys)keys[k]=0;fresh=win;
- $('quest').hidden=true;if(win)show('ŚWIT',mercy?'Zakończenie: Oddane.':'Zakończenie: Cisza.',mercy?'Dwa serca biją jak jedno. Ognie na mokradłach płoną do dziś.':'Wieś śpi spokojnie. Las zamilkł na dobre. Można było inaczej.','Jeszcze raz');
+function finish(win){state='title';$('talk').hidden=$('shopbtn').hidden=true;$('stage').classList.remove('play');sfx(win?'win':'lose');$('boss').hidden=$('toast').hidden=true;toastT=0;for(const k in keys)keys[k]=0;fresh=win;if(win)try{localStorage.removeItem(SAVE)}catch{}
+ $('quest').hidden=true;if(win)show('ŚWIT','Zakończenie: '+(mercy?(river?'Wielka woda':'Zgoda'):(river?'Dzika rzeka':'Straż przy dzwonie')),mercy?'Gaj ma gospodarza, a rzeka koryto. Zostały jeszcze trzy inne zakończenia.':'Rzeka wróciła, ale gaj milczy. Zostały jeszcze trzy inne zakończenia.','Jeszcze raz');
  else show('KONIEC',boss?'Korzennik wciąż czeka.':'Bagno wzięło swoje.','Wrócisz przy ostatnim rozpalonym ognisku. Broń, zbroję i mikstury masz nadal przy sobie.','Wstań')}
-$('go').onclick=()=>{startAudio();$('ui').hidden=true;$('go').blur();const neu=fresh;if(fresh)spawn();fresh=false;revive();mouse.atk=mouse.fire=false;mouse.tap=null;state='play';$('stage').classList.add('play');if(neu)scene(INTRO)};
-spawn();revive();
+$('go').onclick=()=>{startAudio();$('ui').hidden=true;$('go').blur();const neu=fresh;if(fresh)spawn();const old=neu&&loading&&applySave();loading=fresh=false;$('cont').hidden=true;revive();mouse.atk=mouse.fire=false;mouse.tap=null;state='play';$('stage').classList.add('play');if(neu&&!old)scene(INTRO)};
+spawn();revive();refreshStart();
 let last=0,acc=0;function loop(t){acc=Math.min(80,acc+t-last);last=t;while(acc>=16.66){step();acc-=16.66}draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
 </script>
 </body>
